@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complexity &amp; the interview method · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="foundations">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Complexity &amp; the interview method</h1>
+<p class="lead">Every pattern on this site is a way to cut wasted work. To see waste you need to measure work, and that is what Big-O does. This page covers how to measure it, how to use the input size to guess the intended solution, and a step-by-step method for any interview problem.</p>
+
+<h2>Why complexity is the whole game</h2>
+<p>Almost every NeetCode problem has an obvious brute-force answer that is too slow. The interviewer wants to see you <b>notice which work is wasted</b> and remove it. Big-O is how you name that waste:</p>
+<ul>
+<li>"Two nested loops compare every pair, which is O(n²). A hash map lets me find the partner in O(1), so the total is O(n)." (Two Sum)</li>
+<li>"Re-summing every window costs O(k) per window. Sliding it costs O(1): add the new element, remove the old one." (Sliding Window)</li>
+<li>"The recursion solves the same sub-problem over and over, which is exponential. Caching each answer makes it O(n)." (Dynamic Programming)</li>
+</ul>
+<p>Each pattern is a <b>standard trick for removing one standard kind of waste</b>. Learn the waste and the pattern follows.</p>
+
+<h2>What Big-O actually means</h2>
+<p>Big-O describes how the running time (or memory) <b>grows</b> as the input size <i>n</i> grows, ignoring constant factors and small terms. Formally, f(n) is O(g(n)) if f(n) ≤ c·g(n) for some constant c and all large enough n. In practice:</p>
+<ol>
+<li><b>Count the basic steps</b> as a function of n (loop iterations, recursive calls, comparisons).</li>
+<li><b>Keep the fastest-growing term</b>: 3n² + 5n + 100 → n².</li>
+<li><b>Drop the constants</b>: 3n² → n². O(2n) is just O(n).</li>
+</ol>
+<div class="callout"><span class="label">Several inputs</span>If there are two inputs, keep both variables. Merging lists of sizes m and n is O(m + n), not O(n). A grid with R rows and C columns is O(R·C). Writing O(n²) when you mean O(R·C) loses marks in an interview.</div>
+
+<h3 class="toc-item">The complexity classes you will meet</h3>
+<div class="table-wrap"><table>
+<tr><th>Class</th><th>Name</th><th>Typical source</th><th>NeetCode examples</th></tr>
+<tr><td>O(1)</td><td>constant</td><td>arithmetic, hash lookup, array index, push/pop</td><td>Min Stack operations, LRU get/put</td></tr>
+<tr><td>O(log n)</td><td>logarithmic</td><td>halving the search space each step; heap push/pop; balanced-tree depth</td><td>Binary Search, heap operations</td></tr>
+<tr><td>O(n)</td><td>linear</td><td>one pass (or a fixed number of passes) over the input</td><td>Two Sum (hash), sliding window, Kadane</td></tr>
+<tr><td>O(n log n)</td><td>linearithmic</td><td>sorting; n heap operations; n binary searches</td><td>Merge Intervals, Meeting Rooms, Top-K with heap</td></tr>
+<tr><td>O(n²)</td><td>quadratic</td><td>all pairs; a 2-D DP table over two strings; nested loops</td><td>3Sum (after sort), LCS, Edit Distance</td></tr>
+<tr><td>O(n³)</td><td>cubic</td><td>interval DP (choose i, j and a split k)</td><td>Burst Balloons</td></tr>
+<tr><td>O(2ⁿ)</td><td>exponential</td><td>every subset; branching recursion without memo</td><td>Subsets</td></tr>
+<tr><td>O(n!)</td><td>factorial</td><td>every ordering</td><td>Permutations, N-Queens (bounded)</td></tr>
+</table></div>
+
+<h3 class="toc-item">Why log n shows up</h3>
+<p>log₂ n is "how many times can I halve n before I reach 1". For n = 1,000,000 that is only about 20. Any algorithm that <b>throws away a constant fraction of the remaining work each step</b> is logarithmic: binary search discards half the array, a balanced tree goes one level deeper per step, and a heap sifts along one root-to-leaf path. When you see "sorted" or "minimum value that works", think about whether you can discard half each time.</p>
+
+<h2>Using the constraints to guess the solution</h2>
+<p>A computer does roughly <b>10⁷–10⁸ simple operations per second</b>, and judges allow about 1 second. So the constraint on n <b>tells you the intended complexity</b>. This is one of the most useful habits you can build: read the constraints before you design anything.</p>
+<div class="table-wrap"><table>
+<tr><th>If n is at most…</th><th>Target complexity</th><th>What that suggests</th></tr>
+<tr><td>≈ 10–12</td><td>O(n!) or O(n·2ⁿ)</td><td>permutations, backtracking over everything</td></tr>
+<tr><td>≈ 20–25</td><td>O(2ⁿ)</td><td>subsets, bitmask brute force</td></tr>
+<tr><td>≈ 100–500</td><td>O(n³)</td><td>interval DP, triple loops</td></tr>
+<tr><td>≈ 1,000–5,000</td><td>O(n²)</td><td>2-D DP, all pairs</td></tr>
+<tr><td>≈ 10⁵–10⁶</td><td>O(n log n) or O(n)</td><td>sorting, heap, binary search, hashing, two pointers, sliding window</td></tr>
+<tr><td>≈ 10⁹ or more</td><td>O(log n) or O(1)</td><td>binary search on the answer, maths</td></tr>
+</table></div>
+<div class="callout tip"><span class="label">Example</span>Koko Eating Bananas: piles ≤ 10⁴ but each pile up to 10⁹. Trying every speed from 1 to 10⁹ is impossible, so the speed must be found by <b>binary search</b>: about 30 guesses × 10⁴ piles = 3×10⁵ steps.</div>
+
+<h2>Analysing loops</h2>
+<pre><code class="py">
+for i in range(n):            # n times
+    for j in range(n):        #   n times each  -> O(n^2)
+        ...
+
+for i in range(n):
+    for j in range(i + 1, n): # n-1, n-2, ..., 1 -> n(n-1)/2 -> still O(n^2)
+        ...
+
+i = 1
+while i &lt; n:                  # i = 1, 2, 4, 8, ... -> O(log n)
+    i *= 2
+
+for i in range(n):            # O(n) ...
+    pass
+for j in range(m):            # ... then O(m) -> O(n + m), not O(n*m)
+    pass
+</code></pre>
+<p><b>Hidden costs in Python</b>: slicing <code>s[a:b]</code> copies (O(b−a)); <code>x in list</code> is O(n) but <code>x in set</code> is O(1) on average; <code>list.pop(0)</code> and <code>list.insert(0, x)</code> are O(n) (use <code>collections.deque</code>); string <code>+=</code> in a loop can be O(n²) overall (collect parts in a list and <code>"".join</code> them); <code>sorted()</code> is O(n log n). See the <a href="python.html">Python toolkit</a> for the full table.</p>
+
+<h3 class="toc-item">The two-pointer and sliding-window argument</h3>
+<p>Some code has a loop inside a loop but is still O(n). In a sliding window the inner <code>while</code> moves the left pointer forward, and <b>the left pointer never moves backwards</b>, so over the whole run it moves at most n times in total. Count the total moves of each pointer, not "loops inside loops". This is <b>amortised</b> reasoning, and it matters for sliding window, monotonic stacks (each element is pushed once and popped at most once) and two pointers.</p>
+
+<h3 class="toc-item">Amortised cost</h3>
+<p>A Python list doubles its capacity when full. One <code>append</code> can cost O(n) (copying everything), but that happens so rarely that n appends cost O(n) in total, so each append is <b>O(1) amortised</b>. Same idea: in a monotonic stack an element may cause many pops, but each element is popped at most once in its life.</p>
+
+<h2>Analysing recursion</h2>
+<p>Draw the <b>recursion tree</b>. The total work is (number of calls) × (work per call), or the sum of work per level.</p>
+<div class="table-wrap"><table>
+<tr><th>Recursion shape</th><th>Calls</th><th>Example</th><th>Time</th></tr>
+<tr><td>one call, n shrinks by 1</td><td>n</td><td>linked-list recursion</td><td>O(n)</td></tr>
+<tr><td>one call, n halves</td><td>log n</td><td>binary search, fast power</td><td>O(log n)</td></tr>
+<tr><td>two calls, n halves, O(n) merge</td><td>log n levels × O(n) each</td><td>merge sort</td><td>O(n log n)</td></tr>
+<tr><td>two calls, n shrinks by 1</td><td>2ⁿ</td><td>naive Fibonacci, subsets</td><td>O(2ⁿ)</td></tr>
+<tr><td>b branches, depth d</td><td>bᵈ</td><td>backtracking</td><td>O(bᵈ)</td></tr>
+<tr><td>visit every tree node once</td><td>n</td><td>tree DFS</td><td>O(n)</td></tr>
+</table></div>
+<p><b>With memoisation</b>, time = (number of distinct states) × (work per state). Fibonacci with a cache has n states and O(1) work each, so it is O(n). This one formula is how you analyse every DP problem.</p>
+
+<h3 class="toc-item">Space complexity</h3>
+<ul>
+<li>Count <b>extra</b> memory: hash maps, arrays, queues, and the output only if the question says so.</li>
+<li><b>The recursion stack counts.</b> A DFS on a tree uses O(h) space, where h is the height: O(log n) if balanced, O(n) if it is a line. Interviewers often ask about this.</li>
+<li>Python's default recursion limit is about 1000. On deep inputs (a long linked list, a 10⁴-node path) recursive DFS can crash; know how to write it iteratively, or raise the limit with <code>sys.setrecursionlimit</code>.</li>
+</ul>
+
+<h2>The interview method</h2>
+<p>Use the same routine every time. In a real interview the process is graded as much as the answer.</p>
+<ol class="steps">
+<li><b>Understand.</b> Restate the problem in your own words. Ask about input size, value ranges (negatives? zeros? duplicates?), empty input, whether the input is sorted, and what to return if there's no answer. <i>This is where you find the pattern</i>: "sorted" and "n up to 10⁵" are hints.</li>
+<li><b>Examples.</b> Work a small example by hand, including an edge case. Doing it by hand often shows you the algorithm.</li>
+<li><b>Brute force.</b> Say the simplest correct solution and its complexity out loud. It proves you understand the problem, and it is the thing you will optimise.</li>
+<li><b>Optimise.</b> Ask where the brute force wastes work (the <b>BUD</b> checklist):
+  <ul>
+  <li><b>B</b>ottleneck: which step dominates? Improve that one.</li>
+  <li><b>U</b>nnecessary work: are you computing things you never use?</li>
+  <li><b>D</b>uplicated work: are you recomputing the same thing (re-summing, re-searching, re-solving a sub-problem)?</li>
+  </ul>
+  Then go through the standard tools: <i>can a hash map remove a loop? would sorting help? is there monotonic structure for two pointers / sliding window / binary search? are there overlapping sub-problems (DP)? is it a graph?</i> The <a href="patterns.html">pattern guide</a> turns this into a checklist.</li>
+<li><b>Plan, then code.</b> Say the plan in 3–5 steps before typing. Use clear names (<code>left</code>, <code>right</code>, <code>window_count</code>), not <code>a</code>, <code>b</code>, <code>tmp2</code>.</li>
+<li><b>Test.</b> Trace your code on your example line by line, then on edge cases: empty, one element, all equal, negatives, already sorted, the maximum size.</li>
+<li><b>Analyse.</b> State the time and space complexity, and mention trade-offs (e.g. "O(n) extra space; the in-place version is O(1) but harder to read").</li>
+</ol>
+
+<h2>How to study with this site</h2>
+<ol class="steps">
+<li><b>Go in roadmap order.</b> The topics build on each other: hashing → two pointers → sliding window → stack → binary search → linked lists → trees → tries/heaps → backtracking → graphs → DP. Trees are the base for backtracking and graphs, and backtracking is the base for DP.</li>
+<li><b>Read the concept section first, then attempt each problem cold.</b> Open the hints one by one only when stuck. Give yourself about <b>20–30 minutes</b> on a Medium before opening the walkthrough.</li>
+<li><b>After reading a solution, close it and write it again from memory.</b> Then explain out loud <i>why</i> it works and <i>what signal</i> should have pointed you to it. Recognition, not memorisation, is the goal.</li>
+<li><b>Mark honestly.</b> Use "Solved with help" vs "Solved alone" in the status picker. Flag (★) anything you want to redo.</li>
+<li><b>Spaced repetition.</b> Redo flagged problems after about 3 days, then about 1 week, then about 3 weeks. The <a href="tracker.html">tracker</a> can list the flagged ones and the ones you only solved with help.</li>
+<li><b>Use the <a href="drill.html">pattern drill</a></b> for 10 minutes a day. It trains the step most people find hardest: reading a new problem and knowing which tool to use.</li>
+</ol>
+<div class="callout warn"><span class="label">The trap</span>Reading 150 solutions and nodding along feels productive but does not build the skill. What builds it is struggling first, then comparing your attempt with the solution and naming the idea you missed.</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

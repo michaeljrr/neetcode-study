@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advanced Graphs · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="advanced-graphs">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Advanced Graphs</h1>
+<p class="lead">Once edges have <b>weights</b>, BFS's "fewest edges" no longer means "cheapest". This page covers the classic weighted algorithms (Dijkstra, Bellman-Ford, Prim/Kruskal), plus Eulerian paths and topological sort built from data. Each fits a specific problem shape.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>Which algorithm?</h2>
+<div class="table-wrap"><table>
+<tr><th>Problem</th><th>Algorithm</th><th>Complexity</th></tr>
+<tr><td>shortest path, unweighted</td><td>BFS</td><td>O(V + E)</td></tr>
+<tr><td>shortest path, weights ≥ 0</td><td><b>Dijkstra</b> (heap)</td><td>O(E log V)</td></tr>
+<tr><td>negative weights, or a limit on the number of edges</td><td><b>Bellman-Ford</b></td><td>O(V·E), or O(k·E) for k rounds</td></tr>
+<tr><td>minimise the <i>maximum</i> edge on a path</td><td>Dijkstra with max instead of + (or binary search + BFS)</td><td>O(E log V)</td></tr>
+<tr><td>connect everything with minimum total cost</td><td><b>MST</b>: Prim (heap) or Kruskal (sort + union-find)</td><td>O(E log V)</td></tr>
+<tr><td>use every edge exactly once</td><td><b>Eulerian path</b> (Hierholzer)</td><td>O(E log E) with sorting</td></tr>
+<tr><td>order implied by comparisons</td><td>build the graph, then topological sort</td><td>O(V + E)</td></tr>
+</table></div>
+
+<h2>Dijkstra</h2>
+<p><b>Idea</b>: always settle the closest unsettled node next. Its distance can't improve later, because any other route would have to pass through a node that is already at least as far, and the remaining weights are ≥ 0. A min-heap of <code>(distance, node)</code> gives the closest one in O(log V).</p>
+<pre><code class="py">
+import heapq
+def dijkstra(adj, src):
+    dist = {src: 0}
+    pq = [(0, src)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d &gt; dist[u]:
+            continue                     # stale entry (lazy deletion)
+        for v, w in adj[u]:
+            nd = d + w
+            if nd &lt; dist.get(v, float('inf')):
+                dist[v] = nd
+                heapq.heappush(pq, (nd, v))
+    return dist
+</code></pre>
+<ul>
+<li><b>Lazy deletion</b>: a node may be pushed several times with improving distances. Skip any popped entry that is worse than the best known.</li>
+<li><b>Breaks with negative edges</b>: a "settled" node could later be reached more cheaply.</li>
+<li>Variants: change the cost function. A path's cost can be <code>max(d, w)</code> (Swim in Rising Water), a product of probabilities (maximise with a max-heap), and so on, as long as extending a path never makes it better.</li>
+</ul>
+
+<h2>Bellman-Ford</h2>
+<p>Relax <b>every edge</b>, V − 1 times. After round i, every shortest path that uses ≤ i edges is correct. Slower than Dijkstra, but it handles negative weights, and stopping after k+1 rounds gives "cheapest with at most k+1 edges". One important detail: relax from a <b>copy</b> of the previous round's distances, so one round can't chain several edges together.</p>
+
+<h2>Minimum spanning tree</h2>
+<p>A spanning tree connects all V nodes with V − 1 edges; the MST has the smallest total weight. Two greedy algorithms, both correct by the <b>cut property</b> (the cheapest edge crossing any split of the nodes into two groups is safe to take):</p>
+<ul>
+<li><b>Prim</b>: grow one tree from a start node, always adding the cheapest edge that reaches a new node (min-heap). Good for dense graphs and implicit complete graphs (all pairs of points).</li>
+<li><b>Kruskal</b>: sort all edges by weight and add each one that doesn't form a cycle (union-find). Good for sparse edge lists.</li>
+</ul>
+
+<h2>Eulerian paths (Hierholzer)</h2>
+<p>An Eulerian path uses every edge exactly once. Hierholzer's algorithm: DFS, consuming edges as you use them; when a node has no unused outgoing edges left, add it to the route; reverse at the end. A dead end gets appended first and ends up last, which is how the algorithm "splices in" detours it left for later.</p>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="reconstruct-itinerary">
+<p><b>Task.</b> Given airline tickets [from, to], build the itinerary starting at "JFK" that uses every ticket exactly once. If there are several, return the lexicographically smallest.</p>
+<details class="hint"><summary>Hint 1</summary><p>"Use every edge exactly once" means an Eulerian path.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Sort each airport's destinations, DFS taking the smallest unused one, and add an airport to the route only when it has no tickets left (post-order). Reverse at the end.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Why greedy DFS alone fails</b>: always taking the smallest destination can lead into a dead end before every ticket is used (e.g. JFK→KUL with no way out, when JFK→NRT→JFK should have come first).</p>
+<p><b>Hierholzer</b>: keep each airport's destinations in reverse sorted order so <code>pop()</code> returns the smallest. DFS: while the airport has unused tickets, pop one and recurse; when stuck, append the airport to the route. Dead ends are appended first, so after reversing they come last, exactly where they must go.</p>
+<pre><code class="py sol">
+from collections import defaultdict
+
+class Solution:
+    def findItinerary(self, tickets: list[list[str]]) -> list[str]:
+        adj = defaultdict(list)
+        for src, dst in sorted(tickets, reverse=True):
+            adj[src].append(dst)            # reverse order: pop() gives the smallest
+        route = []
+        def visit(airport):
+            while adj[airport]:
+                visit(adj[airport].pop())
+            route.append(airport)
+        visit("JFK")
+        return route[::-1]
+</code></pre>
+<p class="cx"><b>Time</b> O(E log E) for the sort · <b>Space</b> O(E)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Every edge exactly once → Hierholzer: post-order DFS that consumes edges, then reverse.</p>
+</section>
+
+<section class="prob" data-id="min-cost-to-connect-all-points">
+<p><b>Task.</b> Points on a plane; connecting two costs their Manhattan distance. Return the minimum cost to connect them all.</p>
+<details class="hint"><summary>Hint</summary><p>This is a minimum spanning tree of the complete graph. With n ≤ 1000 there are ~500k edges, so Prim's algorithm fits.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Prim, O(n²) array version</b>, ideal for a dense complete graph: keep <code>dist[i]</code> = the cheapest edge from the tree to point i. Repeatedly add the closest point not yet in the tree, then update the other points' <code>dist</code> using the new point. No heap needed, and no edge list to build.</p>
+<pre><code class="py sol">
+class Solution:
+    def minCostConnectPoints(self, points: list[list[int]]) -> int:
+        n = len(points)
+        in_tree = [False] * n
+        dist = [float('inf')] * n
+        dist[0] = 0
+        total = 0
+        for _ in range(n):
+            u = min((i for i in range(n) if not in_tree[i]), key=lambda i: dist[i])
+            in_tree[u] = True
+            total += dist[u]
+            ux, uy = points[u]
+            for v in range(n):
+                if not in_tree[v]:
+                    d = abs(ux - points[v][0]) + abs(uy - points[v][1])
+                    if d &lt; dist[v]:
+                        dist[v] = d
+        return total
+</code></pre>
+<p class="cx"><b>Time</b> O(n²) · <b>Space</b> O(n)</p>
+<p>A heap-based Prim (O(n² log n) here) or Kruskal (sort n² edges + union-find) also work, but are slower for complete graphs.</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Connect everything cheaply" means an MST. Dense or complete graph: O(n²) Prim. Sparse edge list: Kruskal.</p>
+</section>
+
+<section class="prob" data-id="network-delay-time">
+<p><b>Task.</b> Directed weighted edges (u, v, time). A signal starts at node k. How long until every node has received it? −1 if some node never does.</p>
+<details class="hint"><summary>Hint</summary><p>Each node receives the signal at its shortest-path distance from k. The answer is the maximum of those distances.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Plain Dijkstra from k. If fewer than n nodes are reached, return −1; otherwise return the largest distance.</p>
+<pre><code class="py sol">
+import heapq
+from collections import defaultdict
+
+class Solution:
+    def networkDelayTime(self, times: list[list[int]], n: int, k: int) -> int:
+        adj = defaultdict(list)
+        for u, v, w in times:
+            adj[u].append((v, w))
+        dist = {}
+        pq = [(0, k)]
+        while pq:
+            d, u = heapq.heappop(pq)
+            if u in dist:
+                continue                 # already settled with a smaller distance
+            dist[u] = d
+            for v, w in adj[u]:
+                if v not in dist:
+                    heapq.heappush(pq, (d + w, v))
+        return max(dist.values()) if len(dist) == n else -1
+</code></pre>
+<p class="cx"><b>Time</b> O(E log V) · <b>Space</b> O(V + E)</p>
+<p>This "settle on first pop" style is the same algorithm as the template above: the first time a node is popped, its distance is final.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Non-negative weighted shortest paths from one source → Dijkstra.</p>
+</section>
+
+<section class="prob" data-id="swim-in-rising-water">
+<p><b>Task.</b> An n×n grid of elevations. At time t you can swim through any cell with elevation ≤ t. What is the least time to get from the top-left to the bottom-right?</p>
+<details class="hint"><summary>Hint</summary><p>A path's cost is the <b>maximum</b> elevation on it. Minimise that maximum: Dijkstra with max instead of +.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Extending a path to a cell makes its cost <code>max(current, grid[cell])</code>, which never decreases, so Dijkstra's argument still holds. Pop the cell with the smallest cost so far; the first time the target is popped, that's the answer.</p>
+<pre><code class="py sol">
+import heapq
+
+class Solution:
+    def swimInWater(self, grid: list[list[int]]) -> int:
+        n = len(grid)
+        pq = [(grid[0][0], 0, 0)]
+        seen = {(0, 0)}
+        while pq:
+            t, r, c = heapq.heappop(pq)
+            if r == n - 1 and c == n - 1:
+                return t
+            for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 &lt;= nr &lt; n and 0 &lt;= nc &lt; n and (nr, nc) not in seen:
+                    seen.add((nr, nc))
+                    heapq.heappush(pq, (max(t, grid[nr][nc]), nr, nc))
+        return -1
+</code></pre>
+<p class="cx"><b>Time</b> O(n² log n) · <b>Space</b> O(n²)</p>
+<p>Marking a cell when it's pushed is safe here because each cell's cost (<code>max</code> with its own elevation) is fixed the first time it's reached from the frontier with the smallest bottleneck. Alternatives: binary search on t plus a BFS feasibility check; or Kruskal-style, adding cells in elevation order with union-find until the corners connect.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Minimise the worst edge on a path ("bottleneck") → Dijkstra with max, binary search + BFS, or union-find by threshold.</p>
+</section>
+
+<section class="prob" data-id="alien-dictionary">
+<p><b>Task.</b> A list of words sorted in an unknown alphabet. Return a valid ordering of its letters, or "" if the input is inconsistent.</p>
+<details class="hint"><summary>Hint 1</summary><p>Compare each pair of <b>adjacent</b> words. The first position where they differ gives one ordering rule (an edge).</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Invalid case: a word followed by its own proper prefix (e.g. "abc" before "ab"). Then topologically sort the letters.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<ol>
+<li>Nodes: every letter that appears in any word (including letters with no rules).</li>
+<li>Edges: for adjacent words w1, w2, find the first index where they differ; <code>w1[j] → w2[j]</code>. Only the first difference tells you anything. If there is no difference and w1 is longer than w2, the input is invalid.</li>
+<li>Topological sort (Kahn's). If not all letters come out, there's a cycle, so return "".</li>
+</ol>
+<pre><code class="py sol">
+from collections import deque
+
+class Solution:
+    def alienOrder(self, words: list[str]) -> str:
+        adj = {c: set() for w in words for c in w}
+        indeg = {c: 0 for c in adj}
+        for w1, w2 in zip(words, words[1:]):
+            for a, b in zip(w1, w2):
+                if a != b:
+                    if b not in adj[a]:
+                        adj[a].add(b)
+                        indeg[b] += 1
+                    break
+            else:
+                if len(w1) &gt; len(w2):
+                    return ""                  # prefix ordered after its extension
+        q = deque(c for c in indeg if indeg[c] == 0)
+        order = []
+        while q:
+            c = q.popleft()
+            order.append(c)
+            for d in adj[c]:
+                indeg[d] -= 1
+                if indeg[d] == 0:
+                    q.append(d)
+        return "".join(order) if len(order) == len(adj) else ""
+</code></pre>
+<p class="cx"><b>Time</b> O(total characters) · <b>Space</b> O(unique letters + rules)</p>
+<p>Python's <code>for … else</code>: the <code>else</code> block runs only if the loop finished without <code>break</code>, i.e. no differing letter was found.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Ordering constraints hidden in data: extract edges (only from adjacent pairs, only the first difference), then topological sort. Remember the prefix edge case.</p>
+</section>
+
+<section class="prob" data-id="cheapest-flights-within-k-stops">
+<p><b>Task.</b> Flights (from, to, price). Find the cheapest price from src to dst with <b>at most k stops</b> (k + 1 flights), or −1.</p>
+<details class="hint"><summary>Hint 1</summary><p>Plain Dijkstra fails: the cheapest route to a city might use too many stops, while a pricier one with fewer stops is the one that reaches dst in time.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Bellman-Ford limited to k + 1 rounds. Relax from a copy of the previous round so each round adds at most one flight.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>After round i of Bellman-Ford, <code>prices[v]</code> = the cheapest cost to reach v using at most i flights, <b>provided</b> each round reads only the previous round's values (<code>tmp = prices[:]</code>, read from prices, write to tmp). Without the copy, one round could chain several flights and break the stop limit.</p>
+<pre><code class="py sol">
+class Solution:
+    def findCheapestPrice(self, n: int, flights: list[list[int]], src: int, dst: int, k: int) -> int:
+        INF = float('inf')
+        prices = [INF] * n
+        prices[src] = 0
+        for _ in range(k + 1):                 # at most k + 1 flights
+            tmp = prices[:]
+            for u, v, w in flights:
+                if prices[u] != INF and prices[u] + w &lt; tmp[v]:
+                    tmp[v] = prices[u] + w
+            prices = tmp
+        return prices[dst] if prices[dst] != INF else -1
+</code></pre>
+<p class="cx"><b>Time</b> O(k·E) · <b>Space</b> O(n)</p>
+<p>Alternative: BFS by levels (one level = one flight), or Dijkstra over states (city, flights used).</p>
+</details>
+<p class="small"><b>Takeaway:</b> A limit on the number of edges → Bellman-Ford with exactly that many rounds, relaxing from a snapshot.</p>
+</section>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Dijkstra</b><span>weights ≥ 0; min-heap; skip stale entries; any non-decreasing path cost (sum, max)</span>
+<b>Bellman-Ford</b><span>negative weights or ≤ k edges; k rounds; relax from a copy</span>
+<b>MST</b><span>Prim (O(n²) on dense/complete graphs) or Kruskal (sort + union-find)</span>
+<b>Hierholzer</b><span>use every edge once; post-order + reverse</span>
+<b>Topological sort from data</b><span>edges from adjacent comparisons; detect cycles and invalid prefixes</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

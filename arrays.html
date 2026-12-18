@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arrays &amp; Hashing · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="arrays">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Arrays &amp; Hashing</h1>
+<p class="lead">The most common optimisation in interviews: replace "search for it" (O(n)) with "look it up" (O(1)) by storing what you have seen in a hash map or set. Nearly every other topic uses this as a building block.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The big idea</h2>
+<p>Many brute-force solutions have this shape:</p>
+<pre><code class="py">
+for i in range(n):
+    for j in range(n):          # "is there some other element that ..."
+        if matches(a[i], a[j]): ...
+</code></pre>
+<p>The inner loop is a <b>search</b>: "have I seen a value that pairs with this one?" A hash map answers that in O(1) on average, so the whole thing drops from O(n²) to O(n). You spend O(n) memory to save a factor of n in time. That <b>time-for-space trade</b> is the core of this topic.</p>
+
+<h3 class="toc-item">How a hash table works (and why it's O(1))</h3>
+<ul>
+<li>A hash table is an array of <b>buckets</b>. To store key k, compute <code>hash(k)</code> (a big integer) and take it modulo the array size to get a bucket index. Computing the index is O(1), and so is jumping to it.</li>
+<li>Two keys can land in the same bucket (a <b>collision</b>). Python's dict resolves this by probing other slots. With a good hash function and the table kept less than about two-thirds full, the expected number of probes is a small constant, so lookups are <b>O(1) on average</b>.</li>
+<li>When the table fills up, it is <b>resized</b> (about doubled) and everything is re-inserted. That is O(n) once, but rare enough that inserts are <b>O(1) amortised</b>.</li>
+<li>The worst case is O(n) per operation if everything collides. Interviewers accept "O(1) average" for hash maps.</li>
+<li>Keys must be <b>hashable</b> (immutable): ints, strings and tuples work; lists and sets do not. To use a list as a key, convert it with <code>tuple(lst)</code>.</li>
+</ul>
+
+<h3 class="toc-item">Arrays: what is fast and what is slow</h3>
+<p>An array (Python list) is one block of memory, so <code>a[i]</code> is O(1): the address is computed directly. Appending at the end is O(1) amortised. Inserting or deleting in the middle is O(n), because everything after it has to shift. Searching an unsorted array is O(n). If you search repeatedly, put the values in a set or dict first.</p>
+
+<h2>When to reach for a hash map / set</h2>
+<ul>
+<li><span class="signal">duplicate</span> <span class="signal">seen before</span> <span class="signal">unique</span> → <b>set</b></li>
+<li><span class="signal">pair / complement</span> <span class="signal">two numbers that…</span> → <b>dict: value → index</b></li>
+<li><span class="signal">count</span> <span class="signal">frequency</span> <span class="signal">anagram</span> <span class="signal">majority</span> → <b>Counter</b> or a 26-slot array</li>
+<li><span class="signal">group by</span> → <b>dict: canonical key → list</b></li>
+<li><span class="signal">subarray sum equals k</span> (with negatives) → <b>prefix sum → count</b></li>
+<li><span class="signal">O(n) required</span> but sorting would make it easy → maybe a hash structure can replace the sort</li>
+</ul>
+
+<h2>Core techniques</h2>
+
+<h3 class="toc-item">1. Membership with a set</h3>
+<p>"Have I seen x?" in O(1). Add as you go, and check before adding.</p>
+<pre><code class="py">
+seen = set()
+for x in nums:
+    if x in seen:
+        return True      # duplicate found
+    seen.add(x)
+</code></pre>
+
+<h3 class="toc-item">2. Frequency counting</h3>
+<p>Count how many times each value occurs. For lowercase letters, a <b>fixed 26-slot array</b> is faster and counts as O(1) space (its size doesn't grow with n). For general values, use <code>Counter</code> / <code>defaultdict(int)</code>.</p>
+<pre><code class="py">
+count = [0] * 26
+for c in s:
+    count[ord(c) - ord('a')] += 1
+</code></pre>
+
+<h3 class="toc-item">3. Complement lookup in one pass</h3>
+<p>For every element, ask "is the partner that would complete it already stored?", then store the element itself. Checking <i>before</i> storing stops an element from pairing with itself.</p>
+
+<h3 class="toc-item">4. Canonical keys for grouping</h3>
+<p>To group things that are "equivalent" (anagrams, shifted strings, same shape), map each item to a <b>canonical form</b> that is identical for every member of the group. Sorted letters, a tuple of 26 counts and normalised offsets are common choices. Then <code>groups[key].append(item)</code>.</p>
+
+<h3 class="toc-item">5. Bucket sort by frequency</h3>
+<p>A frequency is between 1 and n. Make n+1 buckets where <code>bucket[f]</code> lists the values that occur f times, then walk from the highest bucket down. This gives "top k frequent" in O(n), beating sorting (O(n log n)) and a heap (O(n log k)).</p>
+
+<h3 class="toc-item">6. Prefix and suffix accumulations</h3>
+<p>A prefix array stores the combination (sum, product, max…) of everything <i>before</i> index i; a suffix array stores everything <i>after</i>. Combining <code>prefix[i]</code> and <code>suffix[i]</code> gives "everything except i" in O(1) per index. Prefix sums also give any range sum in O(1): <code>sum(a[l..r]) = P[r+1] − P[l]</code>.</p>
+<pre><code class="py">
+P = [0] * (n + 1)
+for i, x in enumerate(a):
+    P[i + 1] = P[i] + x          # P[i] = sum of a[0..i-1]
+range_sum = P[r + 1] - P[l]      # sum of a[l..r] inclusive
+</code></pre>
+<div class="callout tip"><span class="label">Beyond the 150 (very common follow-up)</span><b>Subarray Sum Equals K</b>: count subarrays summing to k, with negatives allowed. A subarray (l, r] sums to k exactly when <code>P[r] − P[l] = k</code>, i.e. <code>P[l] = P[r] − k</code>. Walk once, keep a <code>Counter</code> of prefix sums seen so far, and add <code>seen[P − k]</code> at each step. This is Two Sum applied to prefix sums.</div>
+
+<h3 class="toc-item">7. Using "where a run starts" to avoid repeated work</h3>
+<p>If you start counting a run (a consecutive sequence) only from its <b>first element</b> (one whose predecessor is missing), each element is visited by at most one run. Nested loops then stay O(n) in total.</p>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="contains-duplicate">
+<p><b>Task.</b> Given an integer array, return <code>True</code> if any value appears at least twice, otherwise <code>False</code>.</p>
+<details class="hint"><summary>Hint</summary><p>Brute force compares every pair. What structure answers "have I seen this value before?" instantly?</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Approaches, from slow to fast:</b></p>
+<ul>
+<li><b>All pairs</b>: O(n²) time, O(1) space.</li>
+<li><b>Sort, then compare neighbours</b>: duplicates end up next to each other. O(n log n) time, O(1) extra space if you may sort in place. Worth mentioning when memory is tight.</li>
+<li><b>Hash set</b>: O(n) time, O(n) space. Stop as soon as you hit a value already in the set.</li>
+</ul>
+<pre><code class="py sol">
+class Solution:
+    def containsDuplicate(self, nums: list[int]) -> bool:
+        seen = set()
+        for x in nums:
+            if x in seen:
+                return True
+            seen.add(x)
+        return False
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n)</p>
+<p>One-liner: <code>return len(set(nums)) &lt; len(nums)</code>. Also O(n), but it always builds the whole set and cannot stop early.</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Seen before?" means a set. Mention the sort-based alternative when asked about space.</p>
+</section>
+
+<section class="prob" data-id="valid-anagram">
+<p><b>Task.</b> Return whether string <code>t</code> is an anagram of <code>s</code>: the same letters with the same counts, in any order.</p>
+<details class="hint"><summary>Hint</summary><p>Two strings are anagrams exactly when every letter has the same count in both.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Sorting</b>: <code>sorted(s) == sorted(t)</code>, O(n log n). <b>Counting</b> is O(n): add 1 for each letter of s and subtract 1 for each letter of t, and every count must end at zero. Check the lengths first: if they differ, the answer is immediately False.</p>
+<pre><code class="py sol">
+class Solution:
+    def isAnagram(self, s: str, t: str) -> bool:
+        if len(s) != len(t):
+            return False
+        count = [0] * 26
+        for a, b in zip(s, t):
+            count[ord(a) - ord('a')] += 1
+            count[ord(b) - ord('a')] -= 1
+        return all(c == 0 for c in count)
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1) (26 counters, a fixed size)</p>
+<p><b>Follow-up</b> (Unicode input): use <code>Counter(s) == Counter(t)</code>. The space becomes O(k) for k distinct characters.</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Same multiset of items" means comparing counts. A fixed alphabet makes the count array O(1) space.</p>
+</section>
+
+<section class="prob" data-id="two-sum">
+<p><b>Task.</b> Return the indices of the two numbers that add up to <code>target</code>. Exactly one answer exists, and you may not use the same element twice.</p>
+<details class="hint"><summary>Hint 1</summary><p>For each number x, which exact value would complete it?</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Store the numbers you've already passed, with their indices, so you can check for that complement in O(1).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Brute force</b>: try all pairs (i, j), O(n²). The inner loop searches for <code>target − nums[i]</code>, and a dict can answer that search directly.</p>
+<p><b>One pass</b>: walk left to right. For x at index i, if <code>target − x</code> is in the dict, it's an earlier element, so return both indices. Otherwise store <code>x → i</code>. Checking before inserting stops x from pairing with itself (e.g. target 6, x = 3 with only one 3 present), while two different 3s still work.</p>
+<table class="trace"><tr><th>i</th><th>x</th><th>need</th><th>seen before step</th><th>action</th></tr>
+<tr><td>0</td><td>2</td><td>7</td><td>{}</td><td>store 2→0</td></tr>
+<tr><td>1</td><td>7</td><td>2</td><td>{2:0}</td><td class="hl-cell">found → [0, 1]</td></tr></table>
+<pre><code class="py sol">
+class Solution:
+    def twoSum(self, nums: list[int], target: int) -> list[int]:
+        seen = {}                      # value -> index
+        for i, x in enumerate(nums):
+            need = target - x
+            if need in seen:
+                return [seen[need], i]
+            seen[x] = i
+        return []
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n)</p>
+<p><b>Why not sort + two pointers?</b> Sorting loses the original indices (you'd have to sort (value, index) pairs) and costs O(n log n). If the array is already sorted, use two pointers instead: that is Two Sum II, O(1) space.</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Find a partner" means storing what you've seen and looking up the complement. Many harder problems are this idea in disguise (Subarray Sum Equals K, 4Sum II…).</p>
+</section>
+
+<section class="prob" data-id="group-anagrams">
+<p><b>Task.</b> Group a list of strings into lists of anagrams, in any order.</p>
+<details class="hint"><summary>Hint</summary><p>Find a key that is identical for all anagrams of each other, and different otherwise.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Canonical key.</b> Two options:</p>
+<ul>
+<li><b>Sorted string</b>: <code>"".join(sorted(w))</code>. Simple, O(k log k) per word of length k.</li>
+<li><b>Count tuple</b>: a tuple of 26 letter counts, O(k) per word. It must be a <i>tuple</i> because lists aren't hashable.</li>
+</ul>
+<pre><code class="py sol">
+from collections import defaultdict
+
+class Solution:
+    def groupAnagrams(self, strs: list[str]) -> list[list[str]]:
+        groups = defaultdict(list)
+        for w in strs:
+            count = [0] * 26
+            for c in w:
+                count[ord(c) - ord('a')] += 1
+            groups[tuple(count)].append(w)
+        return list(groups.values())
+</code></pre>
+<p class="cx"><b>Time</b> O(n·k) for n words of length up to k (O(n·k log k) with sorted keys) · <b>Space</b> O(n·k)</p>
+</details>
+<p class="small"><b>Takeaway:</b> To group by equivalence, compute a canonical key and use <code>defaultdict(list)</code>.</p>
+</section>
+
+<section class="prob" data-id="top-k-frequent-elements">
+<p><b>Task.</b> Return the <code>k</code> most frequent elements, in any order. The answer is unique. Can you beat O(n log n)?</p>
+<details class="hint"><summary>Hint 1</summary><p>Count first. Then you need the k largest counts.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>A count is always between 1 and n. Can you index an array by count?</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Step 1: count with a Counter. Step 2: pick the top k. Three ways to do step 2:</p>
+<ul>
+<li><b>Sort</b> by count: O(n log n).</li>
+<li><b>Min-heap of size k</b>: push each (count, value) and pop when the size exceeds k. Whatever survives is the top k. O(n log k). Good when k is much smaller than n, or when data streams in.</li>
+<li><b>Bucket sort</b>: <code>buckets[c]</code> = values with count c, for c in 0..n. Walk c from n down to 1, collecting values until you have k. O(n).</li>
+</ul>
+<pre><code class="py sol">
+from collections import Counter
+
+class Solution:
+    def topKFrequent(self, nums: list[int], k: int) -> list[int]:
+        count = Counter(nums)
+        buckets = [[] for _ in range(len(nums) + 1)]
+        for val, c in count.items():
+            buckets[c].append(val)
+        res = []
+        for c in range(len(buckets) - 1, 0, -1):
+            for val in buckets[c]:
+                res.append(val)
+                if len(res) == k:
+                    return res
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n)</p>
+<p>Heap version, worth knowing: <code>heapq.nlargest(k, count.keys(), key=count.get)</code>.</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Top k" means a heap (O(n log k)). If the keys are small bounded integers (like counts ≤ n), bucket sort gives O(n).</p>
+</section>
+
+<section class="prob" data-id="encode-and-decode-strings">
+<p><b>Task.</b> Design <code>encode(list of strings) → one string</code> and <code>decode(string) → original list</code>. The strings may contain any characters, including your delimiter.</p>
+<details class="hint"><summary>Hint</summary><p>A delimiter alone fails, because it might appear inside a string. What if each piece said how long it is?</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Length prefix</b>: write each string as <code>len + '#' + string</code>. To decode, read digits up to the first <code>#</code> to get the length L, then take exactly the next L characters, whatever they are. A <code>#</code> inside the string doesn't matter, because we never search for it there. This is how real network protocols frame messages.</p>
+<p>Example: <code>["we", "#4#", ""]</code> → <code>"2#we3##4#0#"</code>.</p>
+<pre><code class="py sol">
+class Solution:
+    def encode(self, strs: list[str]) -> str:
+        return "".join(f"{len(s)}#{s}" for s in strs)
+
+    def decode(self, s: str) -> list[str]:
+        res, i = [], 0
+        while i &lt; len(s):
+            j = i
+            while s[j] != '#':          # read the length digits
+                j += 1
+            length = int(s[i:j])
+            res.append(s[j + 1 : j + 1 + length])
+            i = j + 1 + length          # jump past this string
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(total characters) · <b>Space</b> O(total characters) for the output</p>
+</details>
+<p class="small"><b>Takeaway:</b> When content can contain any character, frame it with its length instead of escaping a delimiter.</p>
+</section>
+
+<section class="prob" data-id="product-of-array-except-self">
+<p><b>Task.</b> Return <code>answer[i]</code> = the product of every element except <code>nums[i]</code>, in O(n) <b>without division</b>. Follow-up: O(1) extra space, not counting the output.</p>
+<details class="hint"><summary>Hint 1</summary><p>"Everything except i" = (everything to the left of i) × (everything to the right of i).</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Fill the left products into the output in one pass, then multiply in the right products in a backwards pass using one running variable.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Division fails with zeros and is not allowed anyway. Use <b>prefix × suffix</b>: <code>prefix[i]</code> = product of nums[0..i−1], <code>suffix[i]</code> = product of nums[i+1..n−1], answer = prefix × suffix.</p>
+<p>To use O(1) extra space, store the prefix products directly in <code>res</code>, then walk from the right keeping a running suffix product.</p>
+<table class="trace"><tr><th>i</th><th>0</th><th>1</th><th>2</th><th>3</th></tr>
+<tr><td>nums</td><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+<tr><td>prefix</td><td>1</td><td>1</td><td>2</td><td>6</td></tr>
+<tr><td>suffix</td><td>24</td><td>12</td><td>4</td><td>1</td></tr>
+<tr><td>answer</td><td class="hl-cell">24</td><td class="hl-cell">12</td><td class="hl-cell">8</td><td class="hl-cell">6</td></tr></table>
+<pre><code class="py sol">
+class Solution:
+    def productExceptSelf(self, nums: list[int]) -> list[int]:
+        n = len(nums)
+        res = [1] * n
+        prefix = 1
+        for i in range(n):
+            res[i] = prefix          # product of everything left of i
+            prefix *= nums[i]
+        suffix = 1
+        for i in range(n - 1, -1, -1):
+            res[i] *= suffix         # times product of everything right of i
+            suffix *= nums[i]
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1) extra (the output doesn't count)</p>
+</details>
+<p class="small"><b>Takeaway:</b> "All except i" or "left part and right part" means prefix and suffix accumulation. The same trick appears in Trapping Rain Water.</p>
+</section>
+
+<section class="prob" data-id="valid-sudoku">
+<p><b>Task.</b> Check whether a partially filled 9×9 board is valid: no digit repeats in any row, column or 3×3 box. You don't need to solve it.</p>
+<details class="hint"><summary>Hint</summary><p>Keep a set of seen digits for each row, each column and each box. How do you find the box index of cell (r, c)?</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>One pass over the 81 cells, with 27 sets: 9 rows, 9 columns and 9 boxes. Cell (r, c) belongs to box <code>(r // 3, c // 3)</code>: integer division maps rows 0–2 to 0, 3–5 to 1 and 6–8 to 2. If a digit is already in any of its three sets, the board is invalid.</p>
+<pre><code class="py sol">
+from collections import defaultdict
+
+class Solution:
+    def isValidSudoku(self, board: list[list[str]]) -> bool:
+        rows, cols, boxes = defaultdict(set), defaultdict(set), defaultdict(set)
+        for r in range(9):
+            for c in range(9):
+                d = board[r][c]
+                if d == '.':
+                    continue
+                b = (r // 3, c // 3)
+                if d in rows[r] or d in cols[c] or d in boxes[b]:
+                    return False
+                rows[r].add(d); cols[c].add(d); boxes[b].add(d)
+        return True
+</code></pre>
+<p class="cx"><b>Time</b> O(81) = O(1) · <b>Space</b> O(81) = O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> To check uniqueness in several overlapping groups, keep one set per group. <code>(r // 3, c // 3)</code> is the standard box index.</p>
+</section>
+
+<section class="prob" data-id="longest-consecutive-sequence">
+<p><b>Task.</b> Return the length of the longest run of consecutive integers (like 1, 2, 3, 4) that can be formed from the array's values, in <b>O(n)</b>. The values are unsorted.</p>
+<details class="hint"><summary>Hint 1</summary><p>Sorting gives O(n log n). With a set you can ask "is x+1 present?" in O(1).</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Only start counting from x if x−1 is <i>not</i> in the set, i.e. x is the start of a run.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Put every value in a set. For a value x, if <code>x − 1</code> is in the set, x is in the middle of a run, so skip it: that run is counted from its start. Otherwise x starts a run, so count x, x+1, x+2… while they are present.</p>
+<p><b>Why O(n) despite the nested while?</b> Each value is counted inside the while loop only by the one run that contains it, and that run is counted once, from its start. So the total work across all whiles is at most n. Without the start check the same run would be re-counted from every element, giving O(n²).</p>
+<pre><code class="py sol">
+class Solution:
+    def longestConsecutive(self, nums: list[int]) -> int:
+        s = set(nums)
+        best = 0
+        for x in s:                 # iterate the set so duplicates don't repeat work
+            if x - 1 not in s:      # x starts a run
+                length = 1
+                while x + length in s:
+                    length += 1
+                best = max(best, length)
+        return best
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> A set gives O(1) neighbour checks. Starting work only at the beginning of a group keeps nested loops linear overall.</p>
+</section>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>Using a list for membership (<code>x in lst</code>) inside a loop: accidental O(n²).</li>
+<li>Using a list (unhashable) as a dict key: convert to a tuple.</li>
+<li>Two Sum: inserting before checking, which lets an element pair with itself.</li>
+<li>Saying "O(1)" for a 26-slot array without explaining that the alphabet size is fixed.</li>
+<li>Forgetting that building a hash map is itself O(n) time and O(n) space.</li>
+</ul>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Set</b><span>membership / duplicates in O(1)</span>
+<b>Dict value → index</b><span>complement lookups (Two Sum family)</span>
+<b>Counter / 26-array</b><span>anagrams, frequencies</span>
+<b>Canonical key</b><span>grouping equivalent items</span>
+<b>Buckets by count</b><span>top-k in O(n)</span>
+<b>Prefix / suffix</b><span>"all except i", range sums, subarray sums with a hash map</span>
+<b>Start of run</b><span>linear-time consecutive sequences</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

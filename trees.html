@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trees · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="trees">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Trees</h1>
+<p class="lead">Almost every tree problem is the same recursion: <b>trust that the call on each child returns the right answer for that subtree, then combine.</b> Master that "leap of faith" and the choice between top-down and bottom-up, and 15 problems shrink to a handful of shapes. This topic is also the foundation for backtracking, graphs and DP.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>Vocabulary</h2>
+<ul>
+<li><b>Binary tree</b>: each node has at most two children, <code>left</code> and <code>right</code>.</li>
+<li><b>Root</b>, <b>leaf</b> (no children), <b>depth</b> of a node (edges from the root), <b>height</b> of a node (edges or nodes down to its deepest leaf; check which one the problem uses).</li>
+<li><b>Balanced</b>: height is O(log n). Worst case (a "linked list" tree) height is n. Recursion uses O(h) stack space, so the answer to "what's the space complexity?" is <b>O(h)</b>.</li>
+<li><b>Binary search tree (BST)</b>: for every node, all values in the left subtree &lt; node &lt; all values in the right subtree. Its <b>in-order traversal is sorted</b>, and search goes one way at each node (O(h)).</li>
+</ul>
+
+<h2>The recursive leap of faith</h2>
+<p>To write <code>f(node)</code>:</p>
+<ol class="steps">
+<li><b>Define exactly what f returns</b> for a subtree, in one sentence ("the height of this subtree"; "True if this subtree is a valid BST within (low, high)").</li>
+<li><b>Base case</b>: what does f return for <code>None</code> (and sometimes for a leaf)?</li>
+<li><b>Assume</b> <code>f(node.left)</code> and <code>f(node.right)</code> already return correct answers. Don't trace into them.</li>
+<li><b>Combine</b> them with <code>node.val</code> to get the answer for <code>node</code>.</li>
+</ol>
+<pre><code class="py">
+def max_depth(node):
+    if not node:                     # base case: empty tree has depth 0
+        return 0
+    return 1 + max(max_depth(node.left), max_depth(node.right))   # trust + combine
+</code></pre>
+
+<h2>Traversal orders</h2>
+<div class="table-wrap"><table>
+<tr><th>Order</th><th>Visit node…</th><th>Use it when</th></tr>
+<tr><td><b>Pre-order</b></td><td>before children</td><td>passing info <b>down</b> (path max, bounds, depth), copying or serialising a tree</td></tr>
+<tr><td><b>In-order</b></td><td>between left and right</td><td><b>BST</b> problems, since it visits values in sorted order</td></tr>
+<tr><td><b>Post-order</b></td><td>after children</td><td>combining children's results <b>up</b>: height, diameter, balance, path sums</td></tr>
+<tr><td><b>Level-order (BFS)</b></td><td>level by level, with a queue</td><td>anything "per level": averages, right view, zig-zag, minimum depth</td></tr>
+</table></div>
+
+<h3 class="toc-item">Top-down vs bottom-up</h3>
+<ul>
+<li><b>Top-down</b> (pre-order): pass a parameter into the recursion (<code>dfs(node, max_so_far)</code>). Use it when a node's answer depends on its <b>ancestors</b> (Count Good Nodes, Validate BST bounds).</li>
+<li><b>Bottom-up</b> (post-order): return a value from the recursion. Use it when a node's answer depends on its <b>descendants</b> (height, diameter, balanced).</li>
+</ul>
+
+<h3 class="toc-item">The "return one thing, record another" pattern</h3>
+<p>Several hard tree problems need two different quantities: what the <b>parent</b> needs from this subtree (e.g. the longest single downward path) and the <b>answer</b> that passes through this node (e.g. a path that bends here, using both children). Return the first; update a global best with the second. Diameter, Max Path Sum and Longest Univalue Path all work like this.</p>
+<pre><code class="py">
+best = 0
+def dfs(node):
+    nonlocal best
+    if not node: return 0
+    L, R = dfs(node.left), dfs(node.right)
+    best = max(best, L + R)          # answer bending at this node
+    return 1 + max(L, R)             # what the parent can extend
+</code></pre>
+
+<h3 class="toc-item">Iterative traversal and BFS</h3>
+<pre><code class="py">
+# iterative in-order (useful for BST problems and avoiding deep recursion)
+stack, cur = [], root
+while stack or cur:
+    while cur:                 # go as far left as possible
+        stack.append(cur); cur = cur.left
+    cur = stack.pop()          # visit
+    ...                        # process cur.val (sorted order in a BST)
+    cur = cur.right
+
+# level-order BFS
+from collections import deque
+q = deque([root] if root else [])
+while q:
+    level = []
+    for _ in range(len(q)):    # exactly the nodes of this level
+        node = q.popleft()
+        level.append(node.val)
+        if node.left: q.append(node.left)
+        if node.right: q.append(node.right)
+</code></pre>
+
+<h2>When to use which</h2>
+<ul>
+<li><span class="signal">height</span> <span class="signal">diameter</span> <span class="signal">balanced</span> <span class="signal">max path</span> → post-order, return a value, global best</li>
+<li><span class="signal">compare with ancestors</span> <span class="signal">valid range</span> → pre-order with parameters</li>
+<li><span class="signal">level</span> <span class="signal">right/left view</span> <span class="signal">closest to root</span> → BFS</li>
+<li><span class="signal">BST</span> <span class="signal">k-th smallest</span> <span class="signal">sorted</span> → in-order / use the ordering to prune</li>
+<li><span class="signal">build tree from traversals</span> → root first (pre-order) splits in-order</li>
+<li><span class="signal">serialise</span> → pre-order with null markers</li>
+</ul>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="invert-binary-tree">
+<p><b>Task.</b> Mirror a binary tree: swap every node's left and right children.</p>
+<details class="hint"><summary>Hint</summary><p>Swap the root's children, then invert each child's subtree. The order doesn't matter as long as every node is swapped once.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Leap of faith: "invert(node) mirrors the subtree and returns its root." Swap the children and recurse on both. Any traversal order works.</p>
+<pre><code class="py sol">
+class Solution:
+    def invertTree(self, root: Optional[TreeNode]) -> Optional[TreeNode]:
+        if not root:
+            return None
+        root.left, root.right = self.invertTree(root.right), self.invertTree(root.left)
+        return root
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(h)</p>
+</details>
+<p class="small"><b>Takeaway:</b> The simplest leap of faith: handle this node, recurse on the children.</p>
+</section>
+
+<section class="prob" data-id="maximum-depth-of-binary-tree">
+<p><b>Task.</b> Number of nodes on the longest root-to-leaf path.</p>
+<details class="hint"><summary>Hint</summary><p>Depth of a tree = 1 + the larger depth of its two subtrees.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<pre><code class="py sol">
+class Solution:
+    def maxDepth(self, root: Optional[TreeNode]) -> int:
+        if not root:
+            return 0
+        return 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(h)</p>
+<p>BFS alternative: count the levels. Iterative DFS alternative: push <code>(node, depth)</code> on a stack.</p>
+</details>
+<p class="small"><b>Takeaway:</b> The basic post-order computation. Height is the building block of the next three problems.</p>
+</section>
+
+<section class="prob" data-id="diameter-of-binary-tree">
+<p><b>Task.</b> Length (in edges) of the longest path between any two nodes. The path need not pass through the root.</p>
+<details class="hint"><summary>Hint</summary><p>Every path has a highest node, where it "bends". The longest path bending at a node = height(left) + height(right).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>The <b>return one thing, record another</b> pattern. dfs returns the height (nodes on the longest downward path), which is what the parent extends. At each node, the longest path bending here uses <code>L + R</code> edges (L nodes down-left plus R nodes down-right equals L + R edges through this node). Record the max over all nodes.</p>
+<pre><code class="py sol">
+class Solution:
+    def diameterOfBinaryTree(self, root: Optional[TreeNode]) -> int:
+        best = 0
+        def height(node):
+            nonlocal best
+            if not node:
+                return 0
+            L, R = height(node.left), height(node.right)
+            best = max(best, L + R)
+            return 1 + max(L, R)
+        height(root)
+        return best
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(h)</p>
+<p><b>Common wrong answer</b>: <code>height(root.left) + height(root.right)</code> only. The longest path may sit entirely inside one subtree.</p>
+</details>
+<p class="small"><b>Takeaway:</b> The answer is the best "bend" over all nodes, but the parent only needs a straight path. Return one, record the other.</p>
+</section>
+
+<section class="prob" data-id="balanced-binary-tree">
+<p><b>Task.</b> Is the tree height-balanced: at every node, do the left and right subtree heights differ by at most 1?</p>
+<details class="hint"><summary>Hint</summary><p>Calling height() at every node is O(n²). Compute heights bottom-up once, and return a special value (−1) as soon as an imbalance is found.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Naive</b>: <code>abs(h(L) − h(R)) ≤ 1 and balanced(L) and balanced(R)</code> recomputes heights again and again, O(n²) on skewed trees.</p>
+<p><b>Bottom-up</b>: one post-order pass returns the height, or −1 meaning "unbalanced somewhere below". The −1 propagates upward immediately.</p>
+<pre><code class="py sol">
+class Solution:
+    def isBalanced(self, root: Optional[TreeNode]) -> bool:
+        def height(node):
+            if not node:
+                return 0
+            L = height(node.left)
+            if L == -1:
+                return -1
+            R = height(node.right)
+            if R == -1 or abs(L - R) &gt; 1:
+                return -1
+            return 1 + max(L, R)
+        return height(root) != -1
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(h)</p>
+</details>
+<p class="small"><b>Takeaway:</b> When a property needs children's values, compute everything in one post-order pass. Encode failure in the return value (or return a tuple).</p>
+</section>
+
+<section class="prob" data-id="same-tree">
+<p><b>Task.</b> Are two binary trees identical in structure and values?</p>
+<details class="hint"><summary>Hint</summary><p>Recurse on both trees at the same time.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Two empty trees are the same. If exactly one is empty, or the values differ, they're not. Otherwise both subtrees must match.</p>
+<pre><code class="py sol">
+class Solution:
+    def isSameTree(self, p: Optional[TreeNode], q: Optional[TreeNode]) -> bool:
+        if not p and not q:
+            return True
+        if not p or not q or p.val != q.val:
+            return False
+        return self.isSameTree(p.left, q.left) and self.isSameTree(p.right, q.right)
+</code></pre>
+<p class="cx"><b>Time</b> O(min(n, m)) · <b>Space</b> O(h)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Walking two trees in parallel is its own pattern (Symmetric Tree, Merge Trees, Subtree).</p>
+</section>
+
+<section class="prob" data-id="subtree-of-another-tree">
+<p><b>Task.</b> Is <code>subRoot</code> identical to some subtree of <code>root</code> (a node plus all its descendants)?</p>
+<details class="hint"><summary>Hint</summary><p>At every node of root, check "is the subtree here the same tree as subRoot?" using the previous problem.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>DFS over root. At each node try <code>isSameTree(node, subRoot)</code>; otherwise look in the left or right subtree. Worst case O(m·n).</p>
+<pre><code class="py sol">
+class Solution:
+    def isSubtree(self, root: Optional[TreeNode], subRoot: Optional[TreeNode]) -> bool:
+        def same(a, b):
+            if not a and not b:
+                return True
+            if not a or not b or a.val != b.val:
+                return False
+            return same(a.left, b.left) and same(a.right, b.right)
+        if not subRoot:
+            return True
+        if not root:
+            return False
+        return same(root, subRoot) or self.isSubtree(root.left, subRoot) or self.isSubtree(root.right, subRoot)
+</code></pre>
+<p class="cx"><b>Time</b> O(m·n) · <b>Space</b> O(h)</p>
+<p><b>O(m + n) follow-up</b>: serialise both trees with null markers and delimiters (e.g. <code>",1,#,#"</code>), then do substring search (KMP), or compare subtree hashes.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Compose: "for every node, run check X" = DFS that calls X. Mention serialisation + string matching as the optimisation.</p>
+</section>
+
+<section class="prob" data-id="lowest-common-ancestor-of-a-binary-search-tree">
+<p><b>Task.</b> In a BST, find the lowest common ancestor of nodes p and q: the deepest node that has both as descendants (a node counts as its own descendant).</p>
+<details class="hint"><summary>Hint</summary><p>Use the BST ordering. If both values are smaller than the current node, where is the LCA?</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Start at the root. If both p and q are smaller, both are in the left subtree, so the LCA is there. If both are larger, go right. Otherwise they <b>split</b> here (or one of them <i>is</i> this node), so this node is the LCA. One path down: O(h).</p>
+<pre><code class="py sol">
+class Solution:
+    def lowestCommonAncestor(self, root: 'TreeNode', p: 'TreeNode', q: 'TreeNode') -> 'TreeNode':
+        cur = root
+        while cur:
+            if p.val &lt; cur.val and q.val &lt; cur.val:
+                cur = cur.left
+            elif p.val &gt; cur.val and q.val &gt; cur.val:
+                cur = cur.right
+            else:
+                return cur
+</code></pre>
+<p class="cx"><b>Time</b> O(h) · <b>Space</b> O(1)</p>
+<p><b>General binary tree</b> (LC 236, very common): post-order. Return the node if it is p or q; if both sides return non-null, this node is the LCA; otherwise pass up whichever side is non-null.</p>
+</details>
+<p class="small"><b>Takeaway:</b> BST ordering lets you choose one direction per node. The answer is the first node where p and q go different ways.</p>
+</section>
+
+<section class="prob" data-id="binary-tree-level-order-traversal">
+<p><b>Task.</b> Return the node values level by level, left to right.</p>
+<details class="hint"><summary>Hint</summary><p>BFS with a queue. Snapshot the queue length at the start of each level.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>At the start of a level, the queue holds <i>exactly</i> that level's nodes. Process <code>len(q)</code> nodes (pushing their children for the next level) and you've done one level.</p>
+<pre><code class="py sol">
+from collections import deque
+
+class Solution:
+    def levelOrder(self, root: Optional[TreeNode]) -> list[list[int]]:
+        res = []
+        q = deque([root] if root else [])
+        while q:
+            level = []
+            for _ in range(len(q)):
+                node = q.popleft()
+                level.append(node.val)
+                if node.left: q.append(node.left)
+                if node.right: q.append(node.right)
+            res.append(level)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(w), the maximum width (up to n/2)</p>
+<p>DFS alternative: pass the depth, and append to <code>res[depth]</code>.</p>
+</details>
+<p class="small"><b>Takeaway:</b> The <code>for _ in range(len(q))</code> loop is the level-by-level BFS template, for trees and graphs alike.</p>
+</section>
+
+<section class="prob" data-id="binary-tree-right-side-view">
+<p><b>Task.</b> Standing on the right of the tree, which values do you see, top to bottom? That's the rightmost node of each level.</p>
+<details class="hint"><summary>Hint</summary><p>Level-order BFS, keeping the last node of each level.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>A left node is visible when nothing lies to its right on that level, so "rightmost per level" is the right definition (not "follow right pointers"). BFS and record the last node processed in each level.</p>
+<pre><code class="py sol">
+from collections import deque
+
+class Solution:
+    def rightSideView(self, root: Optional[TreeNode]) -> list[int]:
+        res = []
+        q = deque([root] if root else [])
+        while q:
+            for i in range(len(q)):
+                node = q.popleft()
+                if i == 0:
+                    res.append(node.val)          # first popped = rightmost (we push right first)
+                if node.right: q.append(node.right)
+                if node.left: q.append(node.left)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(w)</p>
+<p>DFS alternative: visit right before left, and record a node when <code>depth == len(res)</code> (the first node seen at that depth).</p>
+</details>
+<p class="small"><b>Takeaway:</b> "View" and "per level" questions become level-order BFS plus picking the first or last of each level.</p>
+</section>
+
+<section class="prob" data-id="count-good-nodes-in-binary-tree">
+<p><b>Task.</b> A node is "good" if no node on the path from the root to it has a greater value. Count the good nodes.</p>
+<details class="hint"><summary>Hint</summary><p>The answer for a node depends on its ancestors, so pass the maximum seen so far down the recursion.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Top-down</b>: <code>dfs(node, max_so_far)</code>. The node is good if <code>node.val ≥ max_so_far</code>. Recurse with the updated max and add up the counts.</p>
+<pre><code class="py sol">
+class Solution:
+    def goodNodes(self, root: TreeNode) -> int:
+        def dfs(node, max_so_far):
+            if not node:
+                return 0
+            good = 1 if node.val &gt;= max_so_far else 0
+            m = max(max_so_far, node.val)
+            return good + dfs(node.left, m) + dfs(node.right, m)
+        return dfs(root, root.val)
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(h)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Ancestor-dependent answer means passing state down as a parameter (pre-order).</p>
+</section>
+
+<section class="prob" data-id="validate-binary-search-tree">
+<p><b>Task.</b> Is the tree a valid BST (strictly: left subtree &lt; node &lt; right subtree, for every node)?</p>
+<details class="hint"><summary>Hint 1</summary><p>Checking only <code>left.val &lt; node.val &lt; right.val</code> is not enough. A deep node can break a rule set by an ancestor.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Each node has an allowed range (low, high) inherited from its ancestors. Going left tightens high; going right tightens low.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>The trap</b>: in <code>[5, 4, 6, null, null, 3, 7]</code>, the 3 is the left child of 6 (fine locally) but sits in 5's right subtree, where every value must be &gt; 5. Local checks miss this.</p>
+<p><b>Bounds</b>: the root may be anything (−∞, ∞). Going left, the node's value becomes the new upper bound; going right, it becomes the new lower bound.</p>
+<pre><code class="py sol">
+class Solution:
+    def isValidBST(self, root: Optional[TreeNode]) -> bool:
+        def valid(node, low, high):
+            if not node:
+                return True
+            if not (low &lt; node.val &lt; high):
+                return False
+            return valid(node.left, low, node.val) and valid(node.right, node.val, high)
+        return valid(root, float('-inf'), float('inf'))
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(h)</p>
+<p><b>In-order alternative</b>: a BST's in-order sequence is strictly increasing, so traverse it and check that each value is greater than the previous one.</p>
+</details>
+<p class="small"><b>Takeaway:</b> BST validity is a range constraint inherited from all ancestors. Pass (low, high) down.</p>
+</section>
+
+<section class="prob" data-id="kth-smallest-element-in-a-bst">
+<p><b>Task.</b> Return the k-th smallest value (1-indexed) in a BST.</p>
+<details class="hint"><summary>Hint</summary><p>In-order traversal visits BST values in increasing order. Stop at the k-th visit.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Iterative in-order lets you stop early: only O(h + k) nodes are touched.</p>
+<pre><code class="py sol">
+class Solution:
+    def kthSmallest(self, root: Optional[TreeNode], k: int) -> int:
+        stack, cur = [], root
+        while stack or cur:
+            while cur:
+                stack.append(cur)
+                cur = cur.left
+            cur = stack.pop()
+            k -= 1
+            if k == 0:
+                return cur.val
+            cur = cur.right
+        return -1
+</code></pre>
+<p class="cx"><b>Time</b> O(h + k) · <b>Space</b> O(h)</p>
+<p><b>Follow-up</b> (frequent inserts and deletes, many queries): store each node's subtree size; then at each node compare k with the left size and go one way, O(h) per query.</p>
+</details>
+<p class="small"><b>Takeaway:</b> In a BST, "sorted order" means in-order traversal. The iterative version can stop early.</p>
+</section>
+
+<section class="prob" data-id="construct-binary-tree-from-preorder-and-inorder-traversal">
+<p><b>Task.</b> Rebuild the tree from its pre-order and in-order traversals (values are unique).</p>
+<details class="hint"><summary>Hint 1</summary><p>preorder[0] is the root. Where is the root in inorder, and what lies on each side of it?</p></details>
+<details class="hint"><summary>Hint 2</summary><p>The number of nodes left of the root in inorder is the size of the left subtree, which tells you how to split preorder too. Use a value → index map to find positions in O(1).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Pre-order is <code>[root | left subtree | right subtree]</code>; in-order is <code>[left subtree | root | right subtree]</code>. The root's position in in-order splits it into the two subtrees, and the size of the left part tells you where the left subtree ends in pre-order. Recurse.</p>
+<p>Slicing lists copies them, O(n²) overall. Instead, recurse on in-order <b>index ranges</b> and consume pre-order with a moving pointer: pre-order lists roots in exactly the order the recursion (root, then left, then right) needs them.</p>
+<pre><code class="py sol">
+class Solution:
+    def buildTree(self, preorder: list[int], inorder: list[int]) -> Optional[TreeNode]:
+        pos = {v: i for i, v in enumerate(inorder)}
+        pre = iter(preorder)
+        def build(lo, hi):                  # build from inorder[lo..hi]
+            if lo &gt; hi:
+                return None
+            val = next(pre)                 # next root in pre-order
+            node = TreeNode(val)
+            mid = pos[val]
+            node.left = build(lo, mid - 1)  # must build left first (pre-order)
+            node.right = build(mid + 1, hi)
+            return node
+        return build(0, len(inorder) - 1)
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Pre-order/post-order identify the root; in-order splits left from right. Pass index ranges, not slices.</p>
+</section>
+
+<section class="prob" data-id="binary-tree-maximum-path-sum">
+<p><b>Task.</b> A path is any sequence of connected nodes (no node repeated, it need not go through the root). Return the maximum sum of node values on a path. Values can be negative.</p>
+<details class="hint"><summary>Hint 1</summary><p>Same shape as Diameter: every path has a highest node where it bends.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Return to the parent the best single downward path (a "gain"). Ignore a child whose gain is negative (use max(gain, 0)).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><code>gain(node)</code> = the best sum of a path that starts at node and goes down one side, which is what the parent can attach to. A negative child gain is better skipped, so clamp it at 0. The best path bending at node is <code>node.val + leftGain + rightGain</code>; record it globally. Return <code>node.val + max(leftGain, rightGain)</code>, because the parent can extend only one side.</p>
+<pre><code class="py sol">
+class Solution:
+    def maxPathSum(self, root: Optional[TreeNode]) -> int:
+        best = float('-inf')
+        def gain(node):
+            nonlocal best
+            if not node:
+                return 0
+            L = max(gain(node.left), 0)
+            R = max(gain(node.right), 0)
+            best = max(best, node.val + L + R)
+            return node.val + max(L, R)
+        gain(root)
+        return best
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(h)</p>
+<p>Start <code>best</code> at −∞, not 0: if every value is negative, the answer is the largest single node.</p>
+</details>
+<p class="small"><b>Takeaway:</b> The "return one thing, record another" pattern with clamping. A frequently asked Hard: be able to explain why the return value uses max(L, R) but the record uses L + R.</p>
+</section>
+
+<section class="prob" data-id="serialize-and-deserialize-binary-tree">
+<p><b>Task.</b> Design <code>serialize(root) → str</code> and <code>deserialize(str) → root</code> that round-trip any binary tree.</p>
+<details class="hint"><summary>Hint</summary><p>Pre-order with an explicit marker for None makes the structure unambiguous. Deserialise by consuming tokens in the same order.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>A pre-order list of values alone is ambiguous (the same values can form many shapes). <b>Including null markers</b> fixes it: every node is followed by its full left description, then its full right description. Deserialising mirrors it: read a token; if it's "#", return None; otherwise make the node, then build its left subtree, then its right, using one shared iterator.</p>
+<pre><code class="py sol">
+class Codec:
+    def serialize(self, root: Optional[TreeNode]) -> str:
+        out = []
+        def dfs(node):
+            if not node:
+                out.append('#')
+                return
+            out.append(str(node.val))
+            dfs(node.left)
+            dfs(node.right)
+        dfs(root)
+        return ','.join(out)
+
+    def deserialize(self, data: str) -> Optional[TreeNode]:
+        tokens = iter(data.split(','))
+        def build():
+            t = next(tokens)
+            if t == '#':
+                return None
+            node = TreeNode(int(t))
+            node.left = build()
+            node.right = build()
+            return node
+        return build()
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n)</p>
+<p>Level-order (BFS) with nulls, LeetCode's own format, also works. Use a delimiter: values can have several digits and be negative.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Pre-order plus null markers fully describes a tree. Decode with the same recursion and a shared token iterator.</p>
+</section>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>Validating a BST with only parent–child comparisons.</li>
+<li>Recomputing heights at every node (O(n²)) instead of one post-order pass.</li>
+<li>Recording the answer only at the root (Diameter, Max Path Sum): the best path can be anywhere.</li>
+<li>Slicing arrays in recursive builders (O(n²) copying).</li>
+<li>Forgetting that recursion depth = height. A degenerate tree of 10⁵ nodes needs an iterative approach or a higher recursion limit in Python.</li>
+<li>Using <code>best = 0</code> when all values could be negative.</li>
+</ul>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Leap of faith</b><span>define f(subtree); base case on None; trust the children; combine</span>
+<b>Pre-order + params</b><span>ancestor info: path max, valid ranges</span>
+<b>Post-order + return</b><span>descendant info: height, balance; global best for bending paths</span>
+<b>In-order</b><span>BST = sorted; k-th smallest, validation</span>
+<b>BFS by level</b><span>level lists, views, minimum depth</span>
+<b>Construction</b><span>pre-order root + in-order split; index ranges</span>
+<b>Serialise</b><span>pre-order with null markers</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

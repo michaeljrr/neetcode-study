@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sliding Window · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="sliding-window">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Sliding Window</h1>
+<p class="lead">For questions about <b>contiguous</b> subarrays or substrings: keep a window <code>[l, r]</code> plus a summary of what's inside it, and update that summary in O(1) as the window slides, instead of recomputing it for every window.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The big idea</h2>
+<p>There are O(n²) substrings. A brute force checks each one, often in O(n) more, so O(n³). The sliding window rests on two observations:</p>
+<ol>
+<li><b>Incremental update.</b> Window [l, r+1] differs from [l, r] by one element. If you keep a summary (sum, counts, distinct count…), adding or removing one element is O(1).</li>
+<li><b>Monotonicity.</b> For many conditions, if a window is invalid, every bigger window containing it is also invalid (and if a window is valid, every smaller window inside it is valid). So when the window breaks you <b>never need to move l backwards</b>. Both pointers only move forward, giving at most 2n moves: O(n).</li>
+</ol>
+<div class="callout warn"><span class="label">When it does NOT work</span>If the condition is not monotonic, for example "sum equals k" with <b>negative numbers</b> (adding an element can lower the sum), shrinking from the left is not safe. Use prefix sums + a hash map (see <a href="arrays.html">Arrays &amp; Hashing</a>).</div>
+
+<h2>The two templates</h2>
+<h3 class="toc-item">Variable-size window (longest / shortest valid)</h3>
+<pre><code class="py">
+l = 0
+for r in range(len(s)):
+    add(s[r])                       # 1. expand: include s[r]
+    while not valid():              # 2. shrink until the window is valid again
+        remove(s[l])
+        l += 1
+    best = max(best, r - l + 1)     # 3. [l, r] is the longest valid window ending at r
+</code></pre>
+<ul>
+<li><b>Longest valid window</b>: shrink while invalid, record after the while (as above).</li>
+<li><b>Shortest valid window</b>: expand until valid, then shrink <i>while still valid</i>, recording inside the while:
+<pre><code class="py">
+for r in range(len(s)):
+    add(s[r])
+    while valid():
+        best = min(best, r - l + 1)
+        remove(s[l]); l += 1
+</code></pre></li>
+</ul>
+
+<h3 class="toc-item">Fixed-size window (every window of length k)</h3>
+<pre><code class="py">
+for r in range(len(s)):
+    add(s[r])
+    if r &gt;= k:
+        remove(s[r - k])            # element that just left the window
+    if r &gt;= k - 1:
+        check_window()              # window is s[r-k+1 .. r]
+</code></pre>
+
+<h3 class="toc-item">What to keep as the window summary</h3>
+<div class="table-wrap"><table>
+<tr><th>Question about the window</th><th>Summary to keep</th></tr>
+<tr><td>sum / average</td><td>running sum</td></tr>
+<tr><td>all characters distinct?</td><td>set (or last-seen index map)</td></tr>
+<tr><td>character counts / anagram of p?</td><td>Counter or 26-array, plus a "matches" counter</td></tr>
+<tr><td>number of distinct values</td><td>Counter, delete a key when its count hits 0, use <code>len()</code></td></tr>
+<tr><td>max / min in window</td><td>monotonic deque (sum/counts can't do this)</td></tr>
+<tr><td>most frequent count</td><td>counts + running max frequency</td></tr>
+</table></div>
+
+<h2>When to use it</h2>
+<ul>
+<li><span class="signal">contiguous</span> <span class="signal">substring</span> <span class="signal">subarray</span> together with <span class="signal">longest</span> <span class="signal">shortest</span> <span class="signal">at most k</span> <span class="signal">contains all</span></li>
+<li><span class="signal">every window of size k</span> → fixed window</li>
+<li>brute force is "for each start, extend the end", and the condition is monotonic in the window size</li>
+</ul>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="best-time-to-buy-and-sell-stock">
+<p><b>Task.</b> <code>prices[i]</code> is the price on day i. Buy on one day and sell on a <b>later</b> day. Return the max profit (0 if none is possible).</p>
+<details class="hint"><summary>Hint</summary><p>If you sell on day r, the best buy day is the cheapest day before r.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>For each sell day, the best profit is <code>price − (min price so far)</code>. Keep a running minimum. As a window: <code>l</code> is the buy day, and whenever a new price is lower than <code>prices[l]</code>, jump l there, because any later sale is better from the lower price.</p>
+<pre><code class="py sol">
+class Solution:
+    def maxProfit(self, prices: list[int]) -> int:
+        min_price = float('inf')
+        best = 0
+        for p in prices:
+            min_price = min(min_price, p)
+            best = max(best, p - min_price)
+        return best
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Best pair with i &lt; j" often reduces to: for each j, combine with the best value seen before j (a running min or max).</p>
+</section>
+
+<section class="prob" data-id="longest-substring-without-repeating-characters">
+<p><b>Task.</b> Length of the longest substring with no repeated characters.</p>
+<details class="hint"><summary>Hint</summary><p>Grow the window to the right. When the new character is already inside the window, shrink from the left until it isn't.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Variable window with a set of the characters inside it. Valid = no duplicates. When adding <code>s[r]</code> would create a duplicate, remove from the left until the earlier copy is gone.</p>
+<p><b>Monotonic?</b> Yes: a window with a duplicate stays invalid when it grows.</p>
+<table class="trace"><tr><th>r</th><th>char</th><th>window after</th><th>best</th></tr>
+<tr><td>0</td><td>a</td><td>a</td><td>1</td></tr><tr><td>1</td><td>b</td><td>ab</td><td>2</td></tr><tr><td>2</td><td>c</td><td>abc</td><td>3</td></tr>
+<tr><td>3</td><td>a</td><td>bca (dropped a)</td><td>3</td></tr><tr><td>4</td><td>b</td><td>cab</td><td>3</td></tr></table>
+<pre><code class="py sol">
+class Solution:
+    def lengthOfLongestSubstring(self, s: str) -> int:
+        window = set()
+        l = best = 0
+        for r, c in enumerate(s):
+            while c in window:
+                window.remove(s[l])
+                l += 1
+            window.add(c)
+            best = max(best, r - l + 1)
+        return best
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(min(n, alphabet))</p>
+<p><b>Faster jump variant</b>: store the last index of each character and set <code>l = max(l, last[c] + 1)</code>. That jumps l directly instead of stepping (the <code>max</code> stops it moving backwards).</p>
+</details>
+<p class="small"><b>Takeaway:</b> The basic variable window: expand right, shrink left while invalid, record the size.</p>
+</section>
+
+<section class="prob" data-id="longest-repeating-character-replacement">
+<p><b>Task.</b> You may replace at most <code>k</code> characters. Return the length of the longest substring that can be made of one repeated letter.</p>
+<details class="hint"><summary>Hint 1</summary><p>In a window, which letter should you keep? The most frequent one. How many replacements does that need?</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Valid iff <code>window_length − max_count ≤ k</code>.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>A window can be made uniform by keeping its most frequent letter and replacing everything else. That costs <code>len − maxCount</code> replacements, so the window is valid iff <code>len − maxCount ≤ k</code>.</p>
+<p><b>The subtle trick:</b> when we shrink, <code>max_count</code> may now be too high (the removed letter might have been the most frequent). We <b>don't lower it</b>, and the answer is still right. The answer only improves when we find a window with a larger real maxCount. A stale, too-high maxCount only lets the window <i>keep</i> its current size (it slides instead of growing); it can never make the window bigger than a real valid window. So <code>best</code> is never overstated.</p>
+<pre><code class="py sol">
+class Solution:
+    def characterReplacement(self, s: str, k: int) -> int:
+        count = {}
+        l = max_count = best = 0
+        for r, c in enumerate(s):
+            count[c] = count.get(c, 0) + 1
+            max_count = max(max_count, count[c])
+            while (r - l + 1) - max_count &gt; k:
+                count[s[l]] -= 1
+                l += 1
+            best = max(best, r - l + 1)
+        return best
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(26)</p>
+<p>If the stale max makes you uneasy, recompute <code>max(count.values())</code> each step. That's O(26·n), still linear.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Turn "can this window be fixed?" into an inequality on summary values (length − max frequency ≤ k).</p>
+</section>
+
+<section class="prob" data-id="permutation-in-string">
+<p><b>Task.</b> Does <code>s2</code> contain a permutation of <code>s1</code> as a substring?</p>
+<details class="hint"><summary>Hint</summary><p>A permutation has the same length and the same letter counts. Slide a window of length <code>len(s1)</code> over s2 and compare counts.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Fixed window</b> of size m = len(s1). Comparing two 26-arrays per step is O(26·n), which is already fine. To make each step O(1), keep a <code>matches</code> counter: how many of the 26 letters currently have equal counts in both. When one count changes, only that letter's match status can change. The answer is yes when <code>matches == 26</code>.</p>
+<pre><code class="py sol">
+class Solution:
+    def checkInclusion(self, s1: str, s2: str) -> bool:
+        m = len(s1)
+        if m &gt; len(s2):
+            return False
+        need, have = [0] * 26, [0] * 26
+        for c in s1:
+            need[ord(c) - 97] += 1
+        for r, c in enumerate(s2):
+            have[ord(c) - 97] += 1
+            if r &gt;= m:
+                have[ord(s2[r - m]) - 97] -= 1    # drop the char leaving the window
+            if have == need:
+                return True
+        return False
+</code></pre>
+<p class="cx"><b>Time</b> O(26·n) = O(n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Anagram / permutation as a substring" means a fixed window of the pattern's length with count arrays. Find All Anagrams in a String (LC 438) uses the same code.</p>
+</section>
+
+<section class="prob" data-id="minimum-window-substring">
+<p><b>Task.</b> Return the shortest substring of <code>s</code> that contains every character of <code>t</code>, duplicates included. Return "" if none exists.</p>
+<details class="hint"><summary>Hint 1</summary><p>This is a "shortest valid" window: expand until valid, then shrink while still valid.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Track <code>formed</code> = how many distinct required characters currently meet their required count. Valid iff <code>formed == len(need)</code>.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Summary</b>: <code>need</code> = counts of t, <code>window</code> = counts in [l, r], and <code>formed</code> = number of characters c with <code>window[c] ≥ need[c]</code>. Checking "valid" is then O(1) instead of comparing whole maps.</p>
+<ol>
+<li>Move r and add <code>s[r]</code>. If its count just reached <code>need</code>, <code>formed += 1</code>.</li>
+<li>While valid: record the window if it's the shortest so far, then remove <code>s[l]</code>. If its count drops below need, <code>formed -= 1</code>. Move l.</li>
+</ol>
+<pre><code class="py sol">
+from collections import Counter
+
+class Solution:
+    def minWindow(self, s: str, t: str) -> str:
+        if not t or not s:
+            return ""
+        need = Counter(t)
+        window = {}
+        required, formed = len(need), 0
+        best_len, best_l = float('inf'), 0
+        l = 0
+        for r, c in enumerate(s):
+            window[c] = window.get(c, 0) + 1
+            if c in need and window[c] == need[c]:
+                formed += 1
+            while formed == required:
+                if r - l + 1 &lt; best_len:
+                    best_len, best_l = r - l + 1, l
+                d = s[l]
+                window[d] -= 1
+                if d in need and window[d] &lt; need[d]:
+                    formed -= 1
+                l += 1
+        return "" if best_len == float('inf') else s[best_l:best_l + best_len]
+</code></pre>
+<p class="cx"><b>Time</b> O(|s| + |t|) · <b>Space</b> O(alphabet)</p>
+<p><b>Pitfall</b>: use <code>==</code> when incrementing <code>formed</code> (count just reached the requirement) and <code>&lt;</code> when decrementing (just dropped below), so each character is counted once.</p>
+</details>
+<p class="small"><b>Takeaway:</b> For "contains all of…", keep a satisfied-requirements counter so the validity check is O(1). This is the hardest standard window problem; master it and the rest follow.</p>
+</section>
+
+<section class="prob" data-id="sliding-window-maximum">
+<p><b>Task.</b> For every window of size k, report its maximum.</p>
+<details class="hint"><summary>Hint 1</summary><p>A max can't be "un-added" from a running value. What can you throw away for good?</p></details>
+<details class="hint"><summary>Hint 2</summary><p>If a newer element is ≥ an older one, the older one can never be a window max again. Keep a deque of indices with decreasing values.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Why a heap isn't ideal</b>: it works (lazily pop indices that have left the window), O(n log n). The <b>monotonic deque</b> gives O(n).</p>
+<p><b>Key insight</b>: when x arrives, any element in the window that is <b>smaller than x and older</b> will leave the window before x does, and while both are in the window x is bigger. So that element can never be a maximum again; delete it. The surviving elements form a <b>decreasing</b> sequence, and the front is the current maximum.</p>
+<ol>
+<li>Pop from the back while the back value &lt; x, then push x's index.</li>
+<li>Pop from the front if that index has left the window (<code>≤ r − k</code>).</li>
+<li>Once r ≥ k − 1, the front is the window max.</li>
+</ol>
+<pre><code class="py sol">
+from collections import deque
+
+class Solution:
+    def maxSlidingWindow(self, nums: list[int], k: int) -> list[int]:
+        dq = deque()        # indices; nums[dq] is decreasing
+        res = []
+        for r, x in enumerate(nums):
+            while dq and nums[dq[-1]] &lt; x:
+                dq.pop()
+            dq.append(r)
+            if dq[0] &lt;= r - k:
+                dq.popleft()
+            if r &gt;= k - 1:
+                res.append(nums[dq[0]])
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n): each index is pushed once and popped at most once · <b>Space</b> O(k)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Window max/min means a monotonic deque. Drop elements that are dominated (older and worse) because they can never be the answer.</p>
+</section>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>Using a window when the condition isn't monotonic (negative numbers with sums).</li>
+<li>Recording the answer in the wrong place: after the shrink loop for "longest", inside it for "shortest".</li>
+<li>Fixed window: forgetting to remove <code>s[r − k]</code>, or checking before the first full window.</li>
+<li>Recomputing the summary from scratch each step (<code>sum(window)</code>), which brings back the O(n·k) you wanted to avoid.</li>
+</ul>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Variable window</b><span>expand r; shrink l while invalid; both pointers only move forward → O(n)</span>
+<b>Fixed window</b><span>add s[r], remove s[r−k]</span>
+<b>Summary</b><span>sum, set, counts, satisfied-requirements counter, monotonic deque</span>
+<b>Precondition</b><span>monotonic validity; otherwise use prefix sums + hash map</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

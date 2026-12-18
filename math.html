@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math &amp; Geometry · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="math">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Math &amp; Geometry</h1>
+<p class="lead">A mixed bag: matrix manipulation in place, digit arithmetic, fast exponentiation and counting geometry. The common skill is <b>careful index bookkeeping</b>, plus a few standard tricks that turn awkward problems into short ones.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>Toolbox</h2>
+<h3 class="toc-item">Matrix index maps</h3>
+<div class="table-wrap"><table>
+<tr><th>Transformation</th><th>Cell (r, c) goes to…</th><th>In-place recipe</th></tr>
+<tr><td>transpose</td><td>(c, r)</td><td>swap across the main diagonal (c &gt; r only)</td></tr>
+<tr><td>rotate 90° clockwise</td><td>(c, n−1−r)</td><td>transpose, then reverse each row</td></tr>
+<tr><td>rotate 90° counter-clockwise</td><td>(n−1−c, r)</td><td>transpose, then reverse each column (or reverse rows first, then transpose)</td></tr>
+<tr><td>rotate 180°</td><td>(n−1−r, n−1−c)</td><td>reverse rows and reverse each row</td></tr>
+</table></div>
+<p>Spiral and layer-by-layer traversals: keep four boundaries <code>top, bottom, left, right</code> and shrink them after each side.</p>
+
+<h3 class="toc-item">Using the input as storage</h3>
+<p>"O(1) extra space" on a matrix usually means storing flags <b>inside</b> it: the first row/column as markers (Set Matrix Zeroes), or sign flips on values. Be careful that the markers don't overwrite information you still need.</p>
+
+<h3 class="toc-item">Digit arithmetic</h3>
+<pre><code class="py">
+while n:
+    digit = n % 10       # last digit
+    n //= 10             # drop it
+# building a number:  x = x * 10 + digit
+# carry:  carry, digit = divmod(a + b + carry, 10)
+</code></pre>
+
+<h3 class="toc-item">Fast exponentiation</h3>
+<p>xⁿ = (x²)<sup>n/2</sup> when n is even, and x · xⁿ⁻¹ when n is odd. That halves n each step: O(log n) multiplications instead of n. Iteratively: go through the bits of n, squaring the base each step and multiplying it into the result when the bit is 1.</p>
+
+<h3 class="toc-item">Cycle detection beyond linked lists</h3>
+<p>Any process x → f(x) with finitely many states eventually repeats. Detect it with a seen-set, or with Floyd's fast/slow pointers in O(1) space (Happy Number).</p>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="rotate-image">
+<p><b>Task.</b> Rotate an n×n matrix 90° clockwise, in place.</p>
+<details class="hint"><summary>Hint</summary><p>Rotation = transpose + reverse each row. Both are easy to do in place.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>The clockwise rotation sends (r, c) → (c, n−1−r). Transposing gives (c, r), and reversing each row maps column r to n−1−r, so together they give (c, n−1−r). ✓</p>
+<pre><code class="py sol">
+class Solution:
+    def rotate(self, matrix: list[list[int]]) -> None:
+        n = len(matrix)
+        for r in range(n):
+            for c in range(r + 1, n):           # upper triangle only, or swaps undo themselves
+                matrix[r][c], matrix[c][r] = matrix[c][r], matrix[r][c]
+        for row in matrix:
+            row.reverse()
+</code></pre>
+<p class="cx"><b>Time</b> O(n²) · <b>Space</b> O(1)</p>
+<p>Alternative: rotate four cells at a time, layer by layer (top-left ← bottom-left ← bottom-right ← top-right).</p>
+</details>
+<p class="small"><b>Takeaway:</b> Break a hard transformation into simple ones (transpose, reflect) with known index maps.</p>
+</section>
+
+<section class="prob" data-id="spiral-matrix">
+<p><b>Task.</b> Return all the elements of an m×n matrix in spiral order.</p>
+<details class="hint"><summary>Hint</summary><p>Four boundaries. Walk the top row, right column, bottom row, then left column, shrinking the boundary after each.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>After walking the top row, <code>top += 1</code>; after the right column, <code>right −= 1</code>; and so on. <b>Re-check</b> the boundaries before the bottom row and the left column: with one row or one column left, they would otherwise be walked twice.</p>
+<pre><code class="py sol">
+class Solution:
+    def spiralOrder(self, matrix: list[list[int]]) -> list[int]:
+        res = []
+        top, bottom = 0, len(matrix) - 1
+        left, right = 0, len(matrix[0]) - 1
+        while top &lt;= bottom and left &lt;= right:
+            for c in range(left, right + 1):
+                res.append(matrix[top][c])
+            top += 1
+            for r in range(top, bottom + 1):
+                res.append(matrix[r][right])
+            right -= 1
+            if top &lt;= bottom:
+                for c in range(right, left - 1, -1):
+                    res.append(matrix[bottom][c])
+                bottom -= 1
+            if left &lt;= right:
+                for r in range(bottom, top - 1, -1):
+                    res.append(matrix[r][left])
+                left += 1
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(m·n) · <b>Space</b> O(1) besides the output</p>
+</details>
+<p class="small"><b>Takeaway:</b> Boundary-shrinking traversal. The edge case is a single remaining row or column.</p>
+</section>
+
+<section class="prob" data-id="set-matrix-zeroes">
+<p><b>Task.</b> If a cell is 0, set its whole row and column to 0, in place. Follow-up: O(1) extra space.</p>
+<details class="hint"><summary>Hint 1</summary><p>Easy with two marker arrays (rows to zero, columns to zero): O(m + n) space.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Use the first row and first column of the matrix itself as those marker arrays. Remember separately whether the first row/column themselves need zeroing.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Zeroing as you go would create new zeros that spread wrongly, so first <b>record</b>, then <b>apply</b>. To record in O(1): for a zero at (r, c), set <code>matrix[r][0] = 0</code> and <code>matrix[0][c] = 0</code>. Cell [0][0] can't mark both row 0 and column 0, so keep a separate flag for row 0.</p>
+<pre><code class="py sol">
+class Solution:
+    def setZeroes(self, matrix: list[list[int]]) -> None:
+        R, C = len(matrix), len(matrix[0])
+        first_row_zero = any(matrix[0][c] == 0 for c in range(C))
+        for r in range(1, R):
+            for c in range(C):
+                if matrix[r][c] == 0:
+                    matrix[r][0] = 0          # mark row r
+                    matrix[0][c] = 0          # mark column c
+        for r in range(1, R):                 # apply to everything except row 0
+            for c in range(1, C):
+                if matrix[r][0] == 0 or matrix[0][c] == 0:
+                    matrix[r][c] = 0
+        if matrix[0][0] == 0:                 # column 0 is marked
+            for r in range(R):
+                matrix[r][0] = 0
+        if first_row_zero:
+            for c in range(C):
+                matrix[0][c] = 0
+</code></pre>
+<p class="cx"><b>Time</b> O(R·C) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> O(1) space → store markers in part of the input, and handle the part you borrowed (row 0 / column 0) last.</p>
+</section>
+
+<section class="prob" data-id="happy-number">
+<p><b>Task.</b> Repeatedly replace n with the sum of the squares of its digits. Is n "happy" (does it reach 1)?</p>
+<details class="hint"><summary>Hint</summary><p>Either the sequence reaches 1 or it loops forever. Detect the loop.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>The numbers quickly drop below a few hundred, so the sequence must eventually repeat. Floyd's fast/slow pointers detect the cycle in O(1) space; a seen-set is the simpler O(log n)-space version.</p>
+<pre><code class="py sol">
+class Solution:
+    def isHappy(self, n: int) -> bool:
+        def nxt(x):
+            total = 0
+            while x:
+                x, d = divmod(x, 10)
+                total += d * d
+            return total
+        slow, fast = n, nxt(n)
+        while fast != 1 and slow != fast:
+            slow = nxt(slow)
+            fast = nxt(nxt(fast))
+        return fast == 1
+</code></pre>
+<p class="cx"><b>Time</b> O(log n) per step, with a small constant number of steps · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Any deterministic iteration over a finite state space is a linked list in disguise, so use fast/slow cycle detection.</p>
+</section>
+
+<section class="prob" data-id="plus-one">
+<p><b>Task.</b> A number stored as an array of digits (most significant first). Add one.</p>
+<details class="hint"><summary>Hint</summary><p>From the right: a 9 becomes 0 and the carry continues; anything else just increments, and you're done.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<pre><code class="py sol">
+class Solution:
+    def plusOne(self, digits: list[int]) -> list[int]:
+        for i in range(len(digits) - 1, -1, -1):
+            if digits[i] &lt; 9:
+                digits[i] += 1
+                return digits
+            digits[i] = 0
+        return [1] + digits          # all nines: 999 -> 1000
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1) (O(n) only for the all-nines case)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Carries move right to left and stop early. Handle the "grows by one digit" case.</p>
+</section>
+
+<section class="prob" data-id="powx-n">
+<p><b>Task.</b> Compute xⁿ for an integer n (possibly negative or huge) in O(log n).</p>
+<details class="hint"><summary>Hint</summary><p>x¹⁰ = (x⁵)², and x⁵ = x · (x²)². Halve the exponent each step. For n &lt; 0, compute (1/x)<sup>−n</sup>.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Binary exponentiation</b>: write n in binary. Each step, if the lowest bit is 1, multiply the result by the current base; then square the base and shift n right.</p>
+<pre><code class="py sol">
+class Solution:
+    def myPow(self, x: float, n: int) -> float:
+        if n &lt; 0:
+            x, n = 1 / x, -n
+        result = 1.0
+        while n:
+            if n &amp; 1:
+                result *= x
+            x *= x
+            n &gt;&gt;= 1
+        return result
+</code></pre>
+<p class="cx"><b>Time</b> O(log n) · <b>Space</b> O(1)</p>
+<p>In Java/C++, −n overflows for n = −2³¹: store it in a 64-bit variable first. The same idea gives modular exponentiation and matrix powers (Fibonacci in O(log n)).</p>
+</details>
+<p class="small"><b>Takeaway:</b> Repeated squaring: O(log n). Handle negative exponents up front.</p>
+</section>
+
+<section class="prob" data-id="multiply-strings">
+<p><b>Task.</b> Multiply two non-negative integers given as strings, without converting them to integers directly.</p>
+<details class="hint"><summary>Hint</summary><p>Digit i of num1 times digit j of num2 contributes to positions i + j and i + j + 1 of the product (product length ≤ m + n).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Grade-school multiplication with a result array of length m + n. Index from the right: the product of <code>num1[i]</code> and <code>num2[j]</code> adds into <code>res[i + j + 1]</code> (ones place) with carry into <code>res[i + j]</code>. Strip leading zeros at the end.</p>
+<pre><code class="py sol">
+class Solution:
+    def multiply(self, num1: str, num2: str) -> str:
+        if num1 == "0" or num2 == "0":
+            return "0"
+        m, n = len(num1), len(num2)
+        res = [0] * (m + n)
+        for i in range(m - 1, -1, -1):
+            for j in range(n - 1, -1, -1):
+                p = (ord(num1[i]) - 48) * (ord(num2[j]) - 48) + res[i + j + 1]
+                res[i + j + 1] = p % 10
+                res[i + j] += p // 10
+        s = "".join(map(str, res)).lstrip('0')
+        return s or "0"
+</code></pre>
+<p class="cx"><b>Time</b> O(m·n) · <b>Space</b> O(m + n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Big-number arithmetic = the school method on digit arrays. The i + j index rule is the key.</p>
+</section>
+
+<section class="prob" data-id="detect-squares">
+<p><b>Task.</b> <code>add(point)</code> stores points (duplicates allowed); <code>count(point)</code> returns how many ways to choose 3 stored points that form a positive-area, axis-aligned square with the query point.</p>
+<details class="hint"><summary>Hint</summary><p>Choose the point diagonally opposite the query. It fixes the whole square: the other two corners are determined.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>For query (qx, qy), loop over every distinct stored point (x, y) that could be the <b>diagonal</b> corner: <code>|x − qx| == |y − qy| ≠ 0</code>. The other corners are (qx, y) and (x, qy). Multiply the counts, since duplicates give separate squares.</p>
+<pre><code class="py sol">
+from collections import Counter
+
+class DetectSquares:
+    def __init__(self):
+        self.cnt = Counter()
+
+    def add(self, point: list[int]) -> None:
+        self.cnt[tuple(point)] += 1
+
+    def count(self, point: list[int]) -> int:
+        qx, qy = point
+        total = 0
+        for (x, y), c in self.cnt.items():
+            if abs(x - qx) != abs(y - qy) or x == qx:
+                continue
+            total += c * self.cnt[(qx, y)] * self.cnt[(x, qy)]
+        return total
+</code></pre>
+<p class="cx"><b>Time</b> add O(1), count O(distinct points) · <b>Space</b> O(distinct points)</p>
+<p>Careful: <code>self.cnt[(qx, y)]</code> on a Counter returns 0 for missing keys, but it doesn't insert them, so iterating <code>items()</code> while looking up is safe.</p>
+</details>
+<p class="small"><b>Takeaway:</b> In counting geometry, fix the one element that determines the rest of the shape, and multiply the counts of the other parts.</p>
+</section>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Rotate</b><span>transpose + reverse rows</span>
+<b>Spiral</b><span>four shrinking boundaries; re-check before the last two sides</span>
+<b>In-place markers</b><span>first row/column + a flag for the borrowed part</span>
+<b>Digits</b><span>% 10, // 10, carry with divmod</span>
+<b>Power</b><span>repeated squaring over the bits of n</span>
+<b>Cycles</b><span>fast/slow on any f(x) iteration</span>
+<b>Counting shapes</b><span>fix the determining corner, multiply counts</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

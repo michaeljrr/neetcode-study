@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Problem tracker · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="tracker">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Problem tracker</h1>
+<p class="lead">All 150 problems in one table. Filter to plan a session or to find what to review. Status and ★ flags are shared with the topic pages and saved in this browser.</p>
+
+<div class="filters">
+  <select id="f-topic" aria-label="Topic"><option value="">All topics</option></select>
+  <select id="f-diff" aria-label="Difficulty"><option value="">All difficulties</option><option value="E">Easy</option><option value="M">Medium</option><option value="H">Hard</option></select>
+  <select id="f-status" aria-label="Status">
+    <option value="">Any status</option>
+    <option value="todo">Not solved yet</option>
+    <option value="help">Solved with help (redo)</option>
+    <option value="alone">Solved alone</option>
+    <option value="star">★ flagged</option>
+  </select>
+  <input type="search" id="f-q" placeholder="Filter by name or pattern" aria-label="Filter">
+  <button class="btn secondary" id="f-random">Random from filter</button>
+</div>
+<p class="small muted" id="f-count"></p>
+<div class="table-wrap"><table class="tracker-table" id="tbl"></table></div>
+
+<h2>Backup and restore</h2>
+<p>Progress lives in this browser's local storage. To move it to another browser, copy the code below and paste it there.</p>
+<div class="controls" style="display:flex;gap:8px;flex-wrap:wrap">
+  <button class="btn secondary" id="exp">Show export code</button>
+  <button class="btn secondary" id="imp">Import code</button>
+  <button class="btn secondary" id="reset">Reset all progress</button>
+</div>
+<textarea id="code" rows="3" style="width:100%;margin-top:8px;font-family:var(--mono);font-size:.8rem;display:none"></textarea>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+(function () {
+  const { PAGES, PROBLEMS, DIFF, getStatus, h, $, statusPicker, reviewStar, store, lcUrl } = window.NC;
+  const topicSel = $('#f-topic');
+  PAGES.filter(p => p.topic).forEach(p => topicSel.append(h('option', { value: p.id }, p.title)));
+  const params = new URLSearchParams(location.search);
+  if (params.get('topic')) topicSel.value = params.get('topic');
+  if (params.get('status')) $('#f-status').value = params.get('status');
+
+  function filtered() {
+    const t = topicSel.value, d = $('#f-diff').value, st = $('#f-status').value, q = $('#f-q').value.trim().toLowerCase();
+    return PROBLEMS.filter(p => {
+      const s = getStatus(p.id);
+      if (t && p.topic !== t) return false;
+      if (d && p.diff !== d) return false;
+      if (st === 'todo' && s.s >= 2) return false;
+      if (st === 'help' && s.s !== 2) return false;
+      if (st === 'alone' && s.s !== 3) return false;
+      if (st === 'star' && !s.r) return false;
+      if (q && !(p.title.toLowerCase().includes(q) || p.pattern.toLowerCase().includes(q))) return false;
+      return true;
+    });
+  }
+  function render() {
+    const rows = filtered();
+    const tbl = $('#tbl');
+    tbl.innerHTML = '';
+    tbl.append(h('tr', null, h('th', null, '#'), h('th', null, 'Problem'), h('th', null, 'Topic'), h('th', null, 'Pattern'), h('th', null, 'Status')));
+    rows.forEach(p => {
+      const page = PAGES.find(x => x.id === p.topic);
+      tbl.append(h('tr', null,
+        h('td', null, p.n),
+        h('td', null, h('a', { href: `${page.file}#${p.id}` }, p.title), ' ', h('span', { class: `diff diff-${p.diff}` }, DIFF[p.diff]), ' ',
+          h('a', { href: lcUrl(p.id), target: '_blank', rel: 'noopener', class: 'small' }, 'LC ↗')),
+        h('td', { class: 'small' }, page.short),
+        h('td', { class: 'small muted' }, p.pattern),
+        h('td', { style: 'white-space:nowrap' }, statusPicker(p.id, render), ' ', reviewStar(p.id))));
+    });
+    $('#f-count').textContent = `${rows.length} problem${rows.length === 1 ? '' : 's'} shown`;
+  }
+  ['#f-topic', '#f-diff', '#f-status'].forEach(s => $(s).addEventListener('change', render));
+  $('#f-q').addEventListener('input', render);
+  $('#f-random').onclick = () => {
+    const rows = filtered();
+    if (!rows.length) return;
+    const p = rows[Math.floor(Math.random() * rows.length)];
+    location.href = `${PAGES.find(x => x.id === p.topic).file}#${p.id}`;
+  };
+  render();
+
+  const code = $('#code');
+  $('#exp').onclick = () => { code.style.display = 'block'; code.value = btoa(JSON.stringify(store.get('status', {}))); code.select(); };
+  $('#imp').onclick = () => {
+    if (code.style.display !== 'block') { code.style.display = 'block'; code.value = ''; code.placeholder = 'Paste a code, then press Import again'; return; }
+    try { const data = JSON.parse(atob(code.value.trim())); if (typeof data !== 'object' || !data) throw 0; store.set('status', data); location.reload(); }
+    catch (e) { alert('That code could not be read.'); }
+  };
+  $('#reset').onclick = () => { if (confirm('Clear the status and ★ flags of all 150 problems?')) { store.set('status', {}); location.reload(); } };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backtracking · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="backtracking">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Backtracking</h1>
+<p class="lead">Backtracking is a DFS over a <b>decision tree</b>: at each step make a choice, explore everything that follows from it, then undo it and try the next. It's how you list every subset, combination, permutation or valid arrangement, and with good pruning it's much faster than generating everything blindly.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The big idea: a tree of choices</h2>
+<p>Picture the decisions as a tree. Each level is one decision, each branch one option, and each root-to-leaf path one complete candidate. Backtracking walks this tree depth-first, keeping <b>one shared, mutable path</b>:</p>
+<pre><code class="py">
+def backtrack(state):
+    if is_complete(state):
+        record(copy of state)
+        return
+    for choice in choices(state):
+        if not valid(choice, state):      # prune: skip dead branches early
+            continue
+        make(choice, state)               # choose
+        backtrack(state)                  # explore
+        undo(choice, state)               # un-choose (backtrack)
+</code></pre>
+<p>Undoing after each branch means the same path object is reused for the whole search: O(depth) memory instead of a copy per node.</p>
+
+<h3 class="toc-item">Subsets of [1, 2, 3] as a decision tree</h3>
+<pre><code class="py">
+#                      []
+#            /                    \
+#       take 1                  skip 1
+#        [1]                      []
+#      /     \                 /      \
+#   [1,2]    [1]            [2]        []
+#   /  \     /  \          /  \       /  \
+# [1,2,3][1,2][1,3][1]  [2,3] [2]   [3]  []      &lt;- 2^3 = 8 leaves = 8 subsets
+</code></pre>
+
+<h2>The three families (and their templates)</h2>
+<h3 class="toc-item">Subsets: include or exclude each element</h3>
+<p>Either branch two ways per element (take / skip), or use the "start index" form: at each node, record the path, then try adding each element after the last one used. Both produce 2ⁿ subsets.</p>
+<pre><code class="py">
+def backtrack(start):
+    res.append(path[:])              # every node is a subset
+    for i in range(start, len(nums)):
+        path.append(nums[i])
+        backtrack(i + 1)             # i + 1: each element used at most once, order fixed
+        path.pop()
+</code></pre>
+
+<h3 class="toc-item">Combinations: subsets with a target or size constraint</h3>
+<p>The same start-index loop, but record only when the constraint is met (sum == target, size == k) and <b>prune</b> as soon as it can't be met (sum &gt; target). Pass <code>i</code> instead of <code>i + 1</code> to allow reusing an element.</p>
+
+<h3 class="toc-item">Permutations: order matters, use each element once</h3>
+<p>No start index: at each position, try <b>every</b> unused element. Track usage with a boolean array or a set.</p>
+<pre><code class="py">
+def backtrack():
+    if len(path) == len(nums):
+        res.append(path[:]); return
+    for i in range(len(nums)):
+        if used[i]: continue
+        used[i] = True; path.append(nums[i])
+        backtrack()
+        path.pop(); used[i] = False
+</code></pre>
+
+<h3 class="toc-item">Handling duplicates in the input</h3>
+<p>If the input has duplicates (e.g. [1, 2, 2]), the plain template produces duplicate answers. Fix: <b>sort</b>, then at a given level <b>skip a value equal to the previous one tried at that same level</b>:</p>
+<pre><code class="py">
+for i in range(start, len(nums)):
+    if i &gt; start and nums[i] == nums[i - 1]:
+        continue                     # same value already tried at this position
+    ...
+</code></pre>
+<p>Why <code>i &gt; start</code> and not <code>i &gt; 0</code>? Using the second 2 <i>after</i> the first 2 (deeper in the tree, [2, 2]) is fine. Only starting a branch at this level with a second 2 would repeat the first 2's branch.</p>
+
+<h3 class="toc-item">Complexity of backtracking</h3>
+<p>Roughly (number of nodes in the decision tree) × (work per node, e.g. O(n) to copy a path). Subsets: O(n·2ⁿ). Permutations: O(n·n!). Combination sums depend on the target. Pruning cuts this a lot in practice, but report the worst case.</p>
+
+<h2>When to use it</h2>
+<ul>
+<li><span class="signal">return all</span> subsets / combinations / permutations / partitions / arrangements</li>
+<li><span class="signal">place</span> items so constraints hold (N-Queens, Sudoku)</li>
+<li><span class="signal">find a path</span> in a grid spelling a word</li>
+<li>small n (around 15–20 or less), so exponential is acceptable</li>
+<li>if the question asks for a <b>count / min / max</b> rather than the full list, check whether states repeat. If they do, it's <a href="dp-1d.html">DP</a>.</li>
+</ul>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="subsets">
+<p><b>Task.</b> All subsets (the power set) of distinct integers, in any order.</p>
+<details class="hint"><summary>Hint</summary><p>Each element is either in or out: 2ⁿ subsets. Use the start-index template and record at every node.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<pre><code class="py sol">
+class Solution:
+    def subsets(self, nums: list[int]) -> list[list[int]]:
+        res, path = [], []
+        def backtrack(start):
+            res.append(path[:])
+            for i in range(start, len(nums)):
+                path.append(nums[i])
+                backtrack(i + 1)
+                path.pop()
+        backtrack(0)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n·2ⁿ) · <b>Space</b> O(n) besides the output</p>
+<p><b>Iterative alternative</b>: start with [[]]; for each number, add it to a copy of every existing subset. <b>Bitmask alternative</b>: subset i contains nums[j] if bit j of i is set, for i in 0..2ⁿ−1.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Subsets = start-index backtracking, recording at every node. <code>path[:]</code> copies; appending <code>path</code> itself is the classic bug.</p>
+</section>
+
+<section class="prob" data-id="combination-sum">
+<p><b>Task.</b> Distinct positive candidates; find all unique combinations summing to target. Each candidate may be used <b>unlimited</b> times.</p>
+<details class="hint"><summary>Hint</summary><p>Start-index template, but recurse with <code>i</code> (not <code>i + 1</code>) so the same number can be picked again. Prune when the remaining target goes negative.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Recursing with <code>i</code> allows reuse. Never going back to earlier indices keeps each combination in one canonical non-decreasing order, so [2,2,3] and [3,2,2] aren't both produced. Sorting lets us <code>break</code> as soon as a candidate overshoots, since every later one overshoots too.</p>
+<pre><code class="py sol">
+class Solution:
+    def combinationSum(self, candidates: list[int], target: int) -> list[list[int]]:
+        candidates.sort()
+        res, path = [], []
+        def backtrack(start, remaining):
+            if remaining == 0:
+                res.append(path[:])
+                return
+            for i in range(start, len(candidates)):
+                c = candidates[i]
+                if c &gt; remaining:
+                    break                       # sorted: later ones are bigger too
+                path.append(c)
+                backtrack(i, remaining - c)     # i, not i + 1: reuse allowed
+                path.pop()
+        backtrack(0, target)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n<sup>T/m</sup>) roughly (T = target, m = smallest candidate, the maximum depth) · <b>Space</b> O(T/m)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Reuse allowed → recurse with i. Sort to prune with <code>break</code>. A forward-only start index prevents order duplicates.</p>
+</section>
+
+<section class="prob" data-id="permutations">
+<p><b>Task.</b> All permutations of distinct integers.</p>
+<details class="hint"><summary>Hint</summary><p>At each position, try every element not yet used.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<pre><code class="py sol">
+class Solution:
+    def permute(self, nums: list[int]) -> list[list[int]]:
+        res, path = [], []
+        used = [False] * len(nums)
+        def backtrack():
+            if len(path) == len(nums):
+                res.append(path[:])
+                return
+            for i in range(len(nums)):
+                if used[i]:
+                    continue
+                used[i] = True
+                path.append(nums[i])
+                backtrack()
+                path.pop()
+                used[i] = False
+        backtrack()
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n·n!) · <b>Space</b> O(n)</p>
+<p><b>Swap version</b>: fix position <code>first</code> by swapping each later element into it, recurse on <code>first + 1</code>, swap back. It needs no <code>used</code> array.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Order matters → no start index; track what's used instead.</p>
+</section>
+
+<section class="prob" data-id="subsets-ii">
+<p><b>Task.</b> All subsets of an array that may contain duplicates, with no duplicate subsets.</p>
+<details class="hint"><summary>Hint</summary><p>Sort, then at the same level skip an element equal to its predecessor (<code>i &gt; start</code>).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>The Subsets template plus the duplicate rule from the concept section. With [1, 2, 2]: at the level that picks the second element, starting with the second 2 would repeat everything starting with the first 2, so skip it. Deeper, [1, 2, 2] still appears, because there the second 2 is chosen at a <i>different</i> level.</p>
+<pre><code class="py sol">
+class Solution:
+    def subsetsWithDup(self, nums: list[int]) -> list[list[int]]:
+        nums.sort()
+        res, path = [], []
+        def backtrack(start):
+            res.append(path[:])
+            for i in range(start, len(nums)):
+                if i &gt; start and nums[i] == nums[i - 1]:
+                    continue
+                path.append(nums[i])
+                backtrack(i + 1)
+                path.pop()
+        backtrack(0)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n·2ⁿ) · <b>Space</b> O(n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Duplicates in the input → sort + skip equal siblings at the same level (<code>i &gt; start</code>).</p>
+</section>
+
+<section class="prob" data-id="combination-sum-ii">
+<p><b>Task.</b> Candidates may contain duplicates; each may be used <b>once</b>. Find all unique combinations summing to target.</p>
+<details class="hint"><summary>Hint</summary><p>Combination Sum with <code>i + 1</code> (no reuse) plus the Subsets II duplicate skip.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<pre><code class="py sol">
+class Solution:
+    def combinationSum2(self, candidates: list[int], target: int) -> list[list[int]]:
+        candidates.sort()
+        res, path = [], []
+        def backtrack(start, remaining):
+            if remaining == 0:
+                res.append(path[:])
+                return
+            for i in range(start, len(candidates)):
+                if i &gt; start and candidates[i] == candidates[i - 1]:
+                    continue
+                if candidates[i] &gt; remaining:
+                    break
+                path.append(candidates[i])
+                backtrack(i + 1, remaining - candidates[i])
+                path.pop()
+        backtrack(0, target)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n·2ⁿ) · <b>Space</b> O(n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Combine the small switches: i vs i + 1 (reuse), skip equal siblings (duplicates), break when over target (sorted pruning).</p>
+</section>
+
+<section class="prob" data-id="word-search">
+<p><b>Task.</b> Does the word exist in the grid as a path of adjacent cells (4 directions), using each cell at most once?</p>
+<details class="hint"><summary>Hint</summary><p>DFS from every cell matching word[0]. Mark a cell as used while it's on the current path, then unmark it when you return.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><code>dfs(r, c, i)</code> = "can word[i:] be matched starting at cell (r, c)?" It fails if out of bounds, a mismatch, or already on the path. It succeeds at i == len(word). Temporarily overwrite the cell with '#' (cheaper than a visited set) and restore it after exploring, which is the "undo" step.</p>
+<pre><code class="py sol">
+class Solution:
+    def exist(self, board: list[list[str]], word: str) -> bool:
+        rows, cols = len(board), len(board[0])
+        def dfs(r, c, i):
+            if i == len(word):
+                return True
+            if not (0 &lt;= r &lt; rows and 0 &lt;= c &lt; cols) or board[r][c] != word[i]:
+                return False
+            tmp, board[r][c] = board[r][c], '#'
+            found = (dfs(r + 1, c, i + 1) or dfs(r - 1, c, i + 1) or
+                     dfs(r, c + 1, i + 1) or dfs(r, c - 1, i + 1))
+            board[r][c] = tmp
+            return found
+        return any(dfs(r, c, 0) for r in range(rows) for c in range(cols))
+</code></pre>
+<p class="cx"><b>Time</b> O(R·C·3<sup>L</sup>): after the first step there are at most 3 directions (you can't go back) · <b>Space</b> O(L) recursion</p>
+<p><b>Pruning tricks</b>: if the board doesn't have enough of some letter, return False immediately. If the last letter of the word is rarer than the first, search for the reversed word.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Grid backtracking: mark on the way in, unmark on the way out, so a cell is used once per path but can be reused by other paths.</p>
+</section>
+
+<section class="prob" data-id="palindrome-partitioning">
+<p><b>Task.</b> Return every way to split a string into pieces that are all palindromes.</p>
+<details class="hint"><summary>Hint</summary><p>Choose where the first piece ends. If it's a palindrome, recurse on the rest.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Decision at each step: the end index of the next piece. Only continue when <code>s[start:end+1]</code> is a palindrome (that's the pruning). When start reaches the end of the string, the path is a full partition.</p>
+<pre><code class="py sol">
+class Solution:
+    def partition(self, s: str) -> list[list[str]]:
+        res, path = [], []
+        def is_pal(l, r):
+            while l &lt; r:
+                if s[l] != s[r]:
+                    return False
+                l, r = l + 1, r - 1
+            return True
+        def backtrack(start):
+            if start == len(s):
+                res.append(path[:])
+                return
+            for end in range(start, len(s)):
+                if is_pal(start, end):
+                    path.append(s[start:end + 1])
+                    backtrack(end + 1)
+                    path.pop()
+        backtrack(0)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n·2ⁿ) · <b>Space</b> O(n)</p>
+<p><b>Speed-up</b>: precompute <code>pal[i][j]</code> with DP (<code>s[i] == s[j] and pal[i+1][j−1]</code>) so each check is O(1).</p>
+</details>
+<p class="small"><b>Takeaway:</b> Partitioning = choose the next cut position. Prune invalid pieces before recursing.</p>
+</section>
+
+<section class="prob" data-id="letter-combinations-of-a-phone-number">
+<p><b>Task.</b> Given digits 2–9, return every letter combination they could spell on a phone keypad.</p>
+<details class="hint"><summary>Hint</summary><p>One level per digit; branch over that digit's letters.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<pre><code class="py sol">
+class Solution:
+    def letterCombinations(self, digits: str) -> list[str]:
+        if not digits:
+            return []
+        keys = {'2': 'abc', '3': 'def', '4': 'ghi', '5': 'jkl',
+                '6': 'mno', '7': 'pqrs', '8': 'tuv', '9': 'wxyz'}
+        res, path = [], []
+        def backtrack(i):
+            if i == len(digits):
+                res.append("".join(path))
+                return
+            for ch in keys[digits[i]]:
+                path.append(ch)
+                backtrack(i + 1)
+                path.pop()
+        backtrack(0)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n·4ⁿ) · <b>Space</b> O(n)</p>
+<p>Edge case: empty input returns [] (not [""]).</p>
+</details>
+<p class="small"><b>Takeaway:</b> The Cartesian product of choices per position: the simplest decision tree.</p>
+</section>
+
+<section class="prob" data-id="n-queens">
+<p><b>Task.</b> Place n queens on an n×n board so that no two attack each other. Return every board.</p>
+<details class="hint"><summary>Hint 1</summary><p>Exactly one queen per row, so decide row by row which column to use.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Cells on the same diagonal share <code>r − c</code>; on the same anti-diagonal they share <code>r + c</code>. Keep three sets.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Rows are handled by construction (one queen per recursion level). For columns and both diagonals, keep sets so that a conflict check is O(1): <code>cols</code>, <code>diag = r − c</code>, <code>anti = r + c</code>. Choose a safe column, add to the sets, recurse to the next row, then remove (backtrack).</p>
+<pre><code class="py sol">
+class Solution:
+    def solveNQueens(self, n: int) -> list[list[str]]:
+        res = []
+        board = [['.'] * n for _ in range(n)]
+        cols, diag, anti = set(), set(), set()
+        def backtrack(r):
+            if r == n:
+                res.append(["".join(row) for row in board])
+                return
+            for c in range(n):
+                if c in cols or (r - c) in diag or (r + c) in anti:
+                    continue
+                cols.add(c); diag.add(r - c); anti.add(r + c)
+                board[r][c] = 'Q'
+                backtrack(r + 1)
+                board[r][c] = '.'
+                cols.remove(c); diag.remove(r - c); anti.remove(r + c)
+        backtrack(0)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n!) (each row has fewer and fewer safe columns) · <b>Space</b> O(n²) for the board</p>
+<p>N-Queens II (count only) is the same with a counter instead of building boards.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Constraint placement: one decision per row, O(1) conflict checks with sets, undo after each try. The diagonal keys r − c and r + c come up often.</p>
+</section>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>Appending <code>path</code> instead of <code>path[:]</code>: every result ends up as the same (empty) list.</li>
+<li>Forgetting the undo step (pop, unmark, remove from the sets).</li>
+<li>Duplicate handling with <code>i &gt; 0</code> instead of <code>i &gt; start</code>, which wrongly removes valid answers like [2, 2].</li>
+<li>Using a set of tuples to de-duplicate at the end. It works, but wastes the exponential work that sorting + skipping avoids.</li>
+<li>Not pruning: in combination sums, <code>break</code> once sorted candidates exceed the remaining target.</li>
+</ul>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Template</b><span>choose → explore → un-choose; one shared path; copy on record</span>
+<b>Subsets</b><span>start index, i + 1, record every node</span>
+<b>Combinations</b><span>start index, record at the target; i for reuse, i + 1 for once</span>
+<b>Permutations</b><span>no start index; used[] array</span>
+<b>Duplicates</b><span>sort + skip <code>i &gt; start and a[i] == a[i−1]</code></span>
+<b>Grid / board</b><span>mark/unmark cells; O(1) conflict sets (r−c, r+c)</span>
+<b>Count/min instead of list?</b><span>check for repeated states → DP</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

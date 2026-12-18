@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern drill · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="drill">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Pattern drill</h1>
+<p class="lead">Read a short problem description and pick the technique that solves it best. This trains the skill interviews test most: recognising the pattern in a problem you haven't seen. Some questions are variants that are <b>not</b> in the 150, to test transfer.</p>
+
+<div class="card drill-card" id="drill">
+  <div class="small muted" id="d-meta"></div>
+  <p id="d-q" style="font-size:1.08rem;font-weight:600;color:var(--heading);margin:10px 0"></p>
+  <div class="drill-opts" id="d-opts"></div>
+  <div id="d-why" class="small" style="min-height:1.6em"></div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <button class="btn" id="d-next">Next question</button>
+    <label class="small" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="d-all"> show all patterns as options</label>
+  </div>
+</div>
+<p class="small muted" id="d-score" style="margin-top:12px"></p>
+<div class="callout tip"><span class="label">How to use it</span>Before clicking, say out loud <i>which signal</i> in the description points to your answer ("contiguous + at most k → sliding window"). If you get one wrong, open the linked problem and reread that topic's "When to use it" section.</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/data/drill.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+(function () {
+  const { PAGES, PROB, h, $, shuffle, store } = window.NC;
+  const PATTERNS = window.NC_PATTERNS, ITEMS = window.NC_DRILL;
+  let order = shuffle(ITEMS.map((_, i) => i)), pos = 0, answered = false;
+  const score = store.get('drill', { right: 0, total: 0 });
+
+  function paintScore() {
+    $('#d-score').textContent = score.total ? `All-time: ${score.right} / ${score.total} correct (${Math.round(100 * score.right / score.total)}%) · ${ITEMS.length} questions in the bank` : `${ITEMS.length} questions in the bank`;
+  }
+  function show() {
+    if (pos >= order.length) { order = shuffle(order); pos = 0; }
+    const [q, ans, why, ref] = ITEMS[order[pos]];
+    answered = false;
+    $('#d-meta').textContent = `Question ${pos + 1} of ${order.length}` + (ref ? '' : ' · variant beyond the 150');
+    $('#d-q').textContent = q;
+    $('#d-why').innerHTML = '';
+    const keys = Object.keys(PATTERNS);
+    const opts = $('#d-all').checked ? keys : shuffle([ans, ...shuffle(keys.filter(k => k !== ans)).slice(0, 5)]);
+    const box = $('#d-opts');
+    box.innerHTML = '';
+    opts.forEach(k => {
+      const b = h('button', null, PATTERNS[k]);
+      b.onclick = () => {
+        if (answered) return;
+        answered = true;
+        const ok = k === ans;
+        score.total++; if (ok) score.right++;
+        store.set('drill', score);
+        b.classList.add(ok ? 'ok' : 'no');
+        box.querySelectorAll('button').forEach((x, i) => { if (opts[i] === ans) x.classList.add('ok'); });
+        let link = '';
+        if (ref && PROB[ref]) {
+          const p = PROB[ref], page = PAGES.find(x => x.id === p.topic);
+          link = ` <a href="${page.file}#${p.id}">→ ${p.title}</a>`;
+        }
+        $('#d-why').innerHTML = (ok ? '<span class="good-text">Correct.</span> ' : `<span class="bad-text">Not quite: ${PATTERNS[ans]}.</span> `) + window.NC.esc(why) + link;
+        paintScore();
+      };
+      box.append(b);
+    });
+  }
+  $('#d-next').onclick = () => { pos++; show(); };
+  $('#d-all').onchange = show;
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && answered && !(e.target.matches && e.target.matches('input, textarea'))) { pos++; show(); } });
+  paintScore();
+  show();
+})();
+</script>
+</body>
+</html>

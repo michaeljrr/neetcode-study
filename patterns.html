@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recognising the pattern · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="patterns">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Recognising the pattern</h1>
+<p class="lead">The hard part of a new problem is not coding. It is knowing which tool to use. This page connects the <b>signals</b> in a problem statement to the <b>pattern</b> that solves it. Come back to it after each topic; it will make more sense every time.</p>
+
+<h2>The decision questions</h2>
+<p>Ask these in order. The first "yes" usually points to the right family.</p>
+<ol class="steps">
+<li><b>Can I just look things up?</b> If the brute force searches for a partner, duplicate or count again and again, a <b>hash map / set</b> turns the O(n) search into O(1). → <a href="arrays.html">Arrays &amp; Hashing</a></li>
+<li><b>Is the input sorted, or does sorting not hurt?</b> Sorted data gives you <b>two pointers</b> (move inwards from both ends) and <b>binary search</b>. Many problems become easy right after <code>sort()</code> (3Sum, intervals, Meeting Rooms). → <a href="two-pointers.html">Two Pointers</a>, <a href="binary-search.html">Binary Search</a>, <a href="intervals.html">Intervals</a></li>
+<li><b>Is it about a contiguous subarray or substring?</b> Longest/shortest/count of windows meeting a condition → <b>sliding window</b>. Sums of subarrays with negatives → <b>prefix sums + hash map</b>. Best subarray sum → <b>Kadane</b>. → <a href="sliding-window.html">Sliding Window</a>, <a href="greedy.html">Greedy</a></li>
+<li><b>Do I need the "next/previous greater or smaller" element, or to match nested things?</b> → <b>stack / monotonic stack</b>. → <a href="stack.html">Stack</a></li>
+<li><b>Is the answer a number in a range, where "does X work?" is monotonic?</b> (if speed k works then any faster speed works) → <b>binary search on the answer</b>. → <a href="binary-search.html">Binary Search</a></li>
+<li><b>Do I need the k largest/smallest, or the current min/max of a changing set?</b> → <b>heap</b>. Median of a stream → <b>two heaps</b>. → <a href="heap.html">Heap</a></li>
+<li><b>Is the data a tree?</b> Ask what each node needs from its children (bottom-up, post-order) or from its parent (top-down, pre-order). Level by level → BFS. → <a href="trees.html">Trees</a></li>
+<li><b>Lots of prefix queries over strings?</b> → <b>trie</b>. → <a href="tries.html">Tries</a></li>
+<li><b>"Return all" combinations / subsets / permutations / arrangements?</b> → <b>backtracking</b>. (Small n, around 20 or less, is a strong hint.) → <a href="backtracking.html">Backtracking</a></li>
+<li><b>Things connected to other things (grid cells, courses, words one letter apart)?</b> → <b>graph</b>: BFS for fewest steps, DFS/union-find for connectivity, topological sort for ordering with prerequisites, Dijkstra for weighted shortest paths. → <a href="graphs.html">Graphs</a>, <a href="advanced-graphs.html">Advanced Graphs</a></li>
+<li><b>"Count the ways" / "min or max cost" / "is it possible", where choices overlap?</b> → <b>dynamic programming</b>. If a recursive brute force calls itself with the same arguments again and again, memoise it. → <a href="dp-1d.html">1-D DP</a>, <a href="dp-2d.html">2-D DP</a></li>
+<li><b>Is there a locally best choice you can prove is never wrong?</b> → <b>greedy</b>, usually after sorting. → <a href="greedy.html">Greedy</a></li>
+<li><b>Bits, powers of two, "without extra space", "appears once"?</b> → <b>bit manipulation</b> (XOR tricks). → <a href="bits.html">Bit Manipulation</a></li>
+</ol>
+
+<h2>Signal → pattern table</h2>
+<div class="table-wrap"><table>
+<tr><th>Signal in the problem</th><th>Think</th><th>Example</th></tr>
+<tr><td>"find two that sum / pair up", unsorted</td><td>hash map of complements</td><td>Two Sum</td></tr>
+<tr><td>"duplicate", "seen before", "unique"</td><td>hash set</td><td>Contains Duplicate</td></tr>
+<tr><td>"anagram", "same letters"</td><td>character counts (26-array or Counter)</td><td>Valid Anagram, Group Anagrams</td></tr>
+<tr><td>"group by some property"</td><td>dict from canonical key → list</td><td>Group Anagrams</td></tr>
+<tr><td>"top k", "k most frequent", "k closest"</td><td>heap of size k, or bucket sort / quickselect</td><td>Top K Frequent, K Closest Points</td></tr>
+<tr><td>sorted array + pair/triple target</td><td>two pointers from both ends</td><td>Two Sum II, 3Sum</td></tr>
+<tr><td>"palindrome"</td><td>two pointers inwards, or expand from centre</td><td>Valid Palindrome, Longest Palindromic Substring</td></tr>
+<tr><td>"in place", "O(1) extra space" on an array</td><td>two pointers (read/write), index tricks</td><td>Set Matrix Zeroes, Find the Duplicate</td></tr>
+<tr><td>"longest / shortest substring / subarray such that…"</td><td>sliding window (variable)</td><td>Longest Substring Without Repeating, Min Window</td></tr>
+<tr><td>"every window of size k"</td><td>sliding window (fixed); max in window → monotonic deque</td><td>Permutation in String, Sliding Window Max</td></tr>
+<tr><td>"next greater / warmer / taller"</td><td>monotonic stack</td><td>Daily Temperatures</td></tr>
+<tr><td>"largest rectangle", "how far can it extend"</td><td>monotonic stack (previous/next smaller)</td><td>Largest Rectangle in Histogram</td></tr>
+<tr><td>brackets, nested structure, "undo"</td><td>stack</td><td>Valid Parentheses</td></tr>
+<tr><td>"sorted" + "find" in O(log n)</td><td>binary search</td><td>Binary Search, Rotated Array</td></tr>
+<tr><td>"minimum speed / capacity / days such that possible"</td><td>binary search on the answer</td><td>Koko Eating Bananas</td></tr>
+<tr><td>linked list: "middle", "cycle", "k-th from end"</td><td>fast &amp; slow pointers</td><td>Linked List Cycle, Reorder List</td></tr>
+<tr><td>"O(1) get and put", "least recently used"</td><td>hash map + doubly linked list</td><td>LRU Cache</td></tr>
+<tr><td>merge k sorted things</td><td>min-heap of the k heads</td><td>Merge K Sorted Lists, Design Twitter</td></tr>
+<tr><td>tree: height, diameter, balanced, path sum</td><td>post-order DFS returning a value + a global best</td><td>Diameter, Max Path Sum</td></tr>
+<tr><td>tree: level by level, "right side", "minimum depth"</td><td>BFS with a queue, one level at a time</td><td>Level Order, Right Side View</td></tr>
+<tr><td>BST: "k-th smallest", "validate", "sorted order"</td><td>in-order traversal / bounds</td><td>Kth Smallest, Validate BST</td></tr>
+<tr><td>"prefix", "starts with", many words searched at once</td><td>trie</td><td>Implement Trie, Word Search II</td></tr>
+<tr><td>running median, balance of two halves</td><td>two heaps</td><td>Find Median from Data Stream</td></tr>
+<tr><td>"all subsets / combinations / permutations"</td><td>backtracking</td><td>Subsets, Permutations</td></tr>
+<tr><td>"place pieces so none conflict"</td><td>backtracking with conflict sets</td><td>N-Queens</td></tr>
+<tr><td>grid of 0/1, "islands", "regions"</td><td>DFS/BFS flood fill</td><td>Number of Islands</td></tr>
+<tr><td>"minimum steps / minutes / transformations" (unweighted)</td><td>BFS (multi-source if many starts)</td><td>Rotting Oranges, Word Ladder</td></tr>
+<tr><td>"prerequisites", "order", "dependencies"</td><td>topological sort (Kahn's BFS or DFS)</td><td>Course Schedule, Alien Dictionary</td></tr>
+<tr><td>"connected", "redundant edge", "groups merge"</td><td>union-find</td><td>Redundant Connection</td></tr>
+<tr><td>weighted graph, cheapest/shortest path</td><td>Dijkstra (non-negative weights)</td><td>Network Delay Time</td></tr>
+<tr><td>shortest path with at most k edges</td><td>Bellman-Ford with k+1 rounds</td><td>Cheapest Flights Within K Stops</td></tr>
+<tr><td>connect all points with minimum total cost</td><td>minimum spanning tree (Prim / Kruskal)</td><td>Min Cost to Connect All Points</td></tr>
+<tr><td>"number of ways", "min cost to reach the end"</td><td>1-D DP</td><td>Climbing Stairs, Coin Change</td></tr>
+<tr><td>two strings, "edit", "common subsequence", "match"</td><td>2-D DP table dp[i][j] over prefixes</td><td>LCS, Edit Distance</td></tr>
+<tr><td>"pick items with a capacity / target sum"</td><td>knapsack DP</td><td>Partition Equal Subset Sum, Target Sum</td></tr>
+<tr><td>overlapping / merging / scheduling ranges</td><td>sort by start (or end) then sweep</td><td>Merge Intervals, Non-overlapping</td></tr>
+<tr><td>"max subarray sum"</td><td>Kadane</td><td>Maximum Subarray</td></tr>
+<tr><td>"can you reach the end"</td><td>greedy furthest reach</td><td>Jump Game</td></tr>
+<tr><td>"every element twice except one"</td><td>XOR</td><td>Single Number</td></tr>
+<tr><td>matrix rotate / spiral</td><td>layer-by-layer index maths</td><td>Rotate Image, Spiral Matrix</td></tr>
+</table></div>
+
+<h2>Families that get confused</h2>
+<h3 class="toc-item">Sliding window vs prefix sums</h3>
+<p>A sliding window needs <b>monotonicity</b>: growing the window only ever makes the condition "more violated" (or less), so once it breaks you shrink from the left. That holds for "at most k distinct characters" or "sum ≤ target with positive numbers". With <b>negative numbers</b> a sum can go down when you grow the window, so the window logic breaks. Use <b>prefix sums + a hash map</b> instead ("subarray sum equals k").</p>
+<h3 class="toc-item">Backtracking vs DP</h3>
+<p>Both explore choices. If the question asks you to <b>list every solution</b>, you must visit them all, so use backtracking. If it asks for a <b>count, a minimum/maximum, or yes/no</b>, and the same sub-problem (same remaining index, same remaining target) comes up again and again, cache it with DP. A good habit: write the backtracking recursion, notice the repeated arguments, then add <code>@cache</code>.</p>
+<h3 class="toc-item">Greedy vs DP</h3>
+<p>Greedy takes the locally best choice and never looks back. It is correct only when you can argue that the greedy choice is <b>never worse</b> than any alternative (an "exchange argument"). If you can find a small counter-example where the greedy choice loses (coin change with coins [1, 3, 4] and amount 6: greedy takes 4+1+1, the best is 3+3), use DP.</p>
+<h3 class="toc-item">BFS vs DFS</h3>
+<p><b>BFS</b> explores by distance, so it is the right tool for <b>shortest path in unweighted graphs</b> ("minimum moves"). <b>DFS</b> is simpler to write recursively and is fine for <b>reachability, counting components, cycle detection and exhaustive search</b>. For weighted shortest paths, use neither: use Dijkstra.</p>
+<h3 class="toc-item">Heap vs sorting vs quickselect</h3>
+<p>Sorting is O(n log n) and gives you everything. A heap of size k gives the top k in O(n log k), and also works on a <b>stream</b> (data arriving over time). Quickselect finds the k-th element in O(n) on average but changes the array and is O(n²) in the worst case. Bucket sort works when values are small integers (like frequencies, which are at most n).</p>
+
+<h2>One template per pattern</h2>
+<p>A compact reminder. Each topic page explains these in depth.</p>
+<details><summary>Hash map: one pass, complement lookup</summary>
+<pre><code class="py">
+seen = {}
+for i, x in enumerate(nums):
+    if target - x in seen:
+        return [seen[target - x], i]
+    seen[x] = i
+</code></pre></details>
+<details><summary>Two pointers: converge from both ends</summary>
+<pre><code class="py">
+l, r = 0, len(a) - 1
+while l &lt; r:
+    s = a[l] + a[r]
+    if s == target: return [l, r]
+    if s &lt; target: l += 1      # need bigger
+    else: r -= 1               # need smaller
+</code></pre></details>
+<details><summary>Sliding window: variable size</summary>
+<pre><code class="py">
+l = 0
+for r in range(len(s)):
+    add(s[r])                      # grow the window
+    while window_is_invalid():
+        remove(s[l]); l += 1       # shrink until valid again
+    best = max(best, r - l + 1)    # window [l, r] is valid here
+</code></pre></details>
+<details><summary>Monotonic stack: next greater element</summary>
+<pre><code class="py">
+res = [0] * n
+stack = []                         # indices; their values are decreasing
+for i, x in enumerate(a):
+    while stack and a[stack[-1]] &lt; x:
+        j = stack.pop()
+        res[j] = i - j             # x is the next greater for j
+    stack.append(i)
+</code></pre></details>
+<details><summary>Binary search: first index where condition is true</summary>
+<pre><code class="py">
+lo, hi = 0, n                      # answer is in [lo, hi]
+while lo &lt; hi:
+    mid = (lo + hi) // 2
+    if ok(mid): hi = mid           # mid might be the answer; keep it
+    else: lo = mid + 1             # mid is too small; discard it
+return lo
+</code></pre></details>
+<details><summary>Fast &amp; slow pointers</summary>
+<pre><code class="py">
+slow = fast = head
+while fast and fast.next:
+    slow, fast = slow.next, fast.next.next
+    if slow is fast: return True   # cycle
+# no cycle: slow is now the middle
+</code></pre></details>
+<details><summary>Tree DFS: post-order (combine children)</summary>
+<pre><code class="py">
+def dfs(node):
+    if not node: return 0
+    left, right = dfs(node.left), dfs(node.right)
+    # use left/right to update a global answer here
+    return 1 + max(left, right)    # what the parent needs
+</code></pre></details>
+<details><summary>BFS by levels</summary>
+<pre><code class="py">
+q = deque([start]); seen = {start}; steps = 0
+while q:
+    for _ in range(len(q)):        # exactly one level
+        node = q.popleft()
+        if node == goal: return steps
+        for nxt in neighbours(node):
+            if nxt not in seen:
+                seen.add(nxt); q.append(nxt)
+    steps += 1
+</code></pre></details>
+<details><summary>Backtracking</summary>
+<pre><code class="py">
+def backtrack(start, path):
+    res.append(path[:])            # or only when path is complete
+    for i in range(start, n):
+        path.append(nums[i])       # choose
+        backtrack(i + 1, path)     # explore
+        path.pop()                 # un-choose
+</code></pre></details>
+<details><summary>DP: top-down then bottom-up</summary>
+<pre><code class="py">
+@cache
+def dp(i):                         # answer for the sub-problem starting at i
+    if i &gt;= n: return BASE
+    return best_of(choice + dp(next_i) for each choice)
+
+dp = [BASE] * (n + 1)              # same thing, filled in order of dependency
+for i in range(n - 1, -1, -1):
+    dp[i] = best_of(...)
+</code></pre></details>
+<details><summary>Topological sort (Kahn)</summary>
+<pre><code class="py">
+indeg = [0] * n; adj = defaultdict(list)
+for a, b in edges: adj[a].append(b); indeg[b] += 1
+q = deque(i for i in range(n) if indeg[i] == 0); order = []
+while q:
+    u = q.popleft(); order.append(u)
+    for v in adj[u]:
+        indeg[v] -= 1
+        if indeg[v] == 0: q.append(v)
+# len(order) &lt; n  -> there is a cycle
+</code></pre></details>
+<details><summary>Dijkstra</summary>
+<pre><code class="py">
+dist = {src: 0}; pq = [(0, src)]
+while pq:
+    d, u = heapq.heappop(pq)
+    if d &gt; dist.get(u, inf): continue   # stale entry
+    for v, w in adj[u]:
+        if d + w &lt; dist.get(v, inf):
+            dist[v] = d + w
+            heapq.heappush(pq, (d + w, v))
+</code></pre></details>
+<details><summary>Union-find</summary>
+<pre><code class="py">
+parent = list(range(n))
+def find(x):
+    while parent[x] != x:
+        parent[x] = parent[parent[x]]   # path compression (halving)
+        x = parent[x]
+    return x
+def union(a, b):
+    ra, rb = find(a), find(b)
+    if ra == rb: return False           # already connected -> this edge makes a cycle
+    parent[ra] = rb
+    return True
+</code></pre></details>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

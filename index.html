@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeetCode 150 · Patterns, deeply</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="home">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>NeetCode 150, taught properly</h1>
+<p class="lead">A study site for the 150 problems in the NeetCode list. The goal is not to memorise 150 answers but to learn the ~20 underlying patterns well enough to recognise which one a new problem needs, and why it works. Each topic page teaches the concept first, then walks through every problem from brute force to optimal, with hints you can open one at a time.</p>
+
+<div id="home-stats" class="stat-grid" style="margin:18px 0"></div>
+
+<h2>How to use this site</h2>
+<ol class="steps">
+<li><b>Start with the three "Start here" pages</b>: <a href="foundations.html">complexity &amp; the interview method</a>, the <a href="python.html">Python toolkit</a> and <a href="patterns.html">recognising the pattern</a>.</li>
+<li><b>Go through the topics in roadmap order</b> (the sidebar order). Each topic builds on the earlier ones.</li>
+<li><b>On each topic page</b>: read the concept sections, then for each problem: read the task, <b>solve it on LeetCode first</b>, open hints only when stuck, and read the walkthrough after you've tried (or after about 25 minutes).</li>
+<li><b>Record your status honestly</b> with the picker on each problem (Attempted / Solved with help / Solved alone) and ★ anything to redo. Everything is saved in this browser.</li>
+<li><b>Review</b> from the <a href="tracker.html">tracker</a> (filter by ★ or "solved with help") and train recognition with the <a href="drill.html">pattern drill</a>.</li>
+</ol>
+
+<h2>Roadmap</h2>
+<p class="small muted">Arrows show which topics each one builds on (the NeetCode roadmap).</p>
+<pre><code>
+Arrays &amp; Hashing
+ ├─ Two Pointers ─┬─ Binary Search ─┐
+ │                ├─ Sliding Window │
+ │                └─ Linked List ───┴─ Trees ─┬─ Tries
+ └─ Stack                                     ├─ Heap / Priority Queue ─┬─ Intervals
+                                              │                         ├─ Greedy
+                                              │                         └─ Advanced Graphs
+                                              └─ Backtracking ─┬─ Graphs ─┬─ Advanced Graphs
+                                                               │          └─ 2-D DP
+                                                               └─ 1-D DP ─┬─ 2-D DP
+                                                                          └─ Bit Manipulation
+                                                                Math &amp; Geometry
+</code></pre>
+
+<h2>Topics</h2>
+<div class="cards" id="topic-cards"></div>
+
+<h2>What every problem page gives you</h2>
+<div class="cols-2">
+<div class="card"><h3>Concept first</h3><p>Every topic starts with the core idea, the reason it works, reusable templates, the signals that point to it, and its common mistakes.</p></div>
+<div class="card"><h3>Hints, then the walkthrough</h3><p>Hints open one at a time. Walkthroughs go from brute force to optimal and explain <i>why</i>, with traces of small examples.</p></div>
+<div class="card"><h3>Tested Python</h3><p>Every solution (all 150) runs against test cases, including edge cases, before it goes on this site.</p></div>
+<div class="card"><h3>Takeaways</h3><p>Each problem ends with the one lesson that carries over to new problems. That is what you need in an interview.</p></div>
+</div>
+
+<h2>A realistic plan</h2>
+<div class="table-wrap"><table>
+<tr><th>Pace</th><th>Plan</th></tr>
+<tr><td>8 weeks (about 3 problems a day)</td><td>Week 1: Start-here pages + Arrays, Two Pointers · 2: Sliding Window, Stack, Binary Search · 3: Linked List, Trees · 4: Tries, Heap, Backtracking · 5: Graphs, Advanced Graphs · 6: 1-D DP · 7: 2-D DP, Greedy · 8: Intervals, Math, Bits + review of ★</td></tr>
+<tr><td>4 weeks (crunch)</td><td>Do all Easy and Medium first (about 130), reading the concept sections fully; then the Hards in the topics you are weakest in. Drill patterns daily.</td></tr>
+<tr><td>Every day</td><td>10 minutes of the <a href="drill.html">pattern drill</a> + re-solve one ★ problem from memory.</td></tr>
+</table></div>
+<div class="callout tip"><span class="label">After the 150</span>When most problems are "solved alone", practise <b>unseen</b> problems from LeetCode by tag (in a random order) with a 30–45 minute timer, saying your reasoning out loud. The aim is to use the <a href="patterns.html">recognition guide</a> on problems you have never seen.</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+(function () {
+  const { PAGES, PROBLEMS, stats, h, $ } = window.NC;
+  const tot = stats();
+  const byDiff = d => stats(p => p.diff === d);
+  const box = $('#home-stats');
+  const stat = (num, label) => h('div', { class: 'stat' }, h('div', { class: 'n' }, num), h('div', { class: 'l' }, label));
+  const flagged = PROBLEMS.filter(p => window.NC.getStatus(p.id).r).length;
+  box.append(
+    stat(`${tot.solved}/${tot.total}`, 'solved'),
+    stat(`${tot.alone}`, 'solved alone'),
+    stat(`${byDiff('E').solved}/${byDiff('E').total}`, 'Easy'),
+    stat(`${byDiff('M').solved}/${byDiff('M').total}`, 'Medium'),
+    stat(`${byDiff('H').solved}/${byDiff('H').total}`, 'Hard'),
+    stat(`${flagged}`, '★ to review'));
+  const cards = $('#topic-cards');
+  PAGES.filter(p => p.topic).forEach((p, i) => {
+    const st = stats(q => q.topic === p.id);
+    const bar = h('div', { class: 'progress-bar', style: 'margin-top:8px' }, h('div', { style: `width:${100 * st.solved / st.total}%` }));
+    const diffs = ['E', 'M', 'H'].map(d => PROBLEMS.filter(q => q.topic === p.id && q.diff === d).length);
+    cards.append(h('a', { class: 'card', href: p.file },
+      h('h3', null, `${i + 1}. ${p.title}`),
+      h('div', { class: 'sub' }, `${st.total} problems · ${diffs[0]} E / ${diffs[1]} M / ${diffs[2]} H · solved ${st.solved}`), bar));
+  });
+})();
+</script>
+</body>
+</html>

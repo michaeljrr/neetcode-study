@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-D Dynamic Programming · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="dp-2d">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>2-D Dynamic Programming</h1>
+<p class="lead">When one index isn't enough to describe a sub-problem (two strings, a grid, an interval, an index plus a capacity), the state becomes a pair <code>(i, j)</code> and the table is 2-D. The method from <a href="dp-1d.html">1-D DP</a> is unchanged; there are just more dimensions to keep organised.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The shapes of 2-D state</h2>
+<div class="table-wrap"><table>
+<tr><th>Shape</th><th>State</th><th>Typical recurrence</th><th>Problems</th></tr>
+<tr><td><b>Grid paths</b></td><td>dp[r][c] = answer for reaching cell (r, c)</td><td>from up and left</td><td>Unique Paths</td></tr>
+<tr><td><b>Two sequences</b></td><td>dp[i][j] = answer for prefixes s[:i], t[:j] (or suffixes s[i:], t[j:])</td><td>match the last characters, or drop one from either string</td><td>LCS, Edit Distance, Interleaving, Distinct Subsequences, Regex</td></tr>
+<tr><td><b>Index + resource</b></td><td>dp[i][c] = answer using items i.. with capacity/amount c</td><td>take item i (if it fits) or skip it</td><td>Coin Change II, Target Sum</td></tr>
+<tr><td><b>Index + mode</b></td><td>dp[i][state] (holding / not holding / cooldown)</td><td>transitions of a small state machine</td><td>Stock with Cooldown</td></tr>
+<tr><td><b>Interval</b></td><td>dp[l][r] = answer for sub-range l..r</td><td>choose a split / the last action k in (l, r)</td><td>Burst Balloons</td></tr>
+<tr><td><b>Grid DAG</b></td><td>memo[r][c] = longest path starting at (r, c)</td><td>DFS to strictly bigger neighbours</td><td>Longest Increasing Path</td></tr>
+</table></div>
+
+<h2>The two-string template</h2>
+<p>For strings s (length m) and t (length n), use <code>dp[i][j]</code> about the prefixes <code>s[:i]</code> and <code>t[:j]</code>. The table is (m+1) × (n+1), where row 0 and column 0 mean an <b>empty</b> prefix (base cases). Each cell looks at the last characters <code>s[i−1]</code>, <code>t[j−1]</code>:</p>
+<pre><code class="py">
+dp = [[base] * (n + 1) for _ in range(m + 1)]
+# fill row 0 / column 0 with the empty-prefix answers
+for i in range(1, m + 1):
+    for j in range(1, n + 1):
+        if s[i - 1] == t[j - 1]:
+            dp[i][j] = f(dp[i - 1][j - 1])          # use the match
+        else:
+            dp[i][j] = g(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])   # drop/replace
+</code></pre>
+<p>Draw the grid with s down the side and t across the top. Each cell depends on its <b>up, left and up-left</b> neighbours, so filling row by row, left to right, always works.</p>
+
+<h3 class="toc-item">Space optimisation for 2-D tables</h3>
+<p>If row i only depends on rows i and i−1, keep two rows (or one row plus a saved diagonal value): O(n) space. It's worth doing for LCS / Edit Distance when asked, but write the full table first for clarity.</p>
+
+<h3 class="toc-item">Top-down is often easier for 2-D</h3>
+<p>For tricky recurrences (regex, interleaving), <code>@cache def dp(i, j)</code> on suffixes reads almost like the problem statement, and you don't have to work out the fill order. Convert to bottom-up only if needed.</p>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="unique-paths">
+<p><b>Task.</b> A robot in an m×n grid moves only right or down. How many paths lead from the top-left to the bottom-right?</p>
+<details class="hint"><summary>Hint</summary><p>You reach cell (r, c) from (r−1, c) or (r, c−1).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>dp[r][c] = dp[r−1][c] + dp[r][c−1], with the first row and column all 1. Only the previous row is needed, so use one array updated in place: <code>row[c] += row[c−1]</code> (row[c] still holds the value from above).</p>
+<pre><code class="py sol">
+class Solution:
+    def uniquePaths(self, m: int, n: int) -> int:
+        row = [1] * n
+        for _ in range(1, m):
+            for c in range(1, n):
+                row[c] += row[c - 1]
+        return row[-1]
+</code></pre>
+<p class="cx"><b>Time</b> O(m·n) · <b>Space</b> O(n)</p>
+<p><b>Maths</b>: you make m−1 downs and n−1 rights in some order: C(m+n−2, m−1). Unique Paths II (obstacles) sets blocked cells to 0.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Grid path counting is the gentlest 2-D DP, and the one-row rolling array trick comes up everywhere.</p>
+</section>
+
+<section class="prob" data-id="longest-common-subsequence">
+<p><b>Task.</b> Length of the longest subsequence common to two strings.</p>
+<details class="hint"><summary>Hint</summary><p>Look at the last characters. If they match, they can both be in the LCS. If not, one of them is not in it, so drop it.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>State</b>: dp[i][j] = LCS of <code>a[:i]</code> and <code>b[:j]</code>. <b>Recurrence</b>:</p>
+<ul>
+<li>if <code>a[i−1] == b[j−1]</code>: <code>dp[i][j] = 1 + dp[i−1][j−1]</code> (using the match is never worse)</li>
+<li>else: <code>dp[i][j] = max(dp[i−1][j], dp[i][j−1])</code> (drop a's last character or b's)</li>
+</ul>
+<p><b>Base</b>: empty prefix → 0.</p>
+<pre><code class="py sol">
+class Solution:
+    def longestCommonSubsequence(self, text1: str, text2: str) -> int:
+        m, n = len(text1), len(text2)
+        dp = [[0] * (n + 1) for _ in range(m + 1)]
+        for i in range(1, m + 1):
+            for j in range(1, n + 1):
+                if text1[i - 1] == text2[j - 1]:
+                    dp[i][j] = dp[i - 1][j - 1] + 1
+                else:
+                    dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+        return dp[m][n]
+</code></pre>
+<p class="cx"><b>Time</b> O(m·n) · <b>Space</b> O(m·n), reducible to O(min(m, n))</p>
+<p>To recover the subsequence itself, walk back from dp[m][n]: diagonal on a match, otherwise toward the larger neighbour.</p>
+</details>
+<p class="small"><b>Takeaway:</b> The basic two-string DP. Edit Distance, Shortest Common Supersequence and Delete Operations all modify this recurrence.</p>
+</section>
+
+<section class="prob" data-id="best-time-to-buy-and-sell-stock-with-cooldown">
+<p><b>Task.</b> Unlimited buy/sell transactions, holding at most one share, but after selling you must wait one day before buying again. Maximise profit.</p>
+<details class="hint"><summary>Hint</summary><p>Model the days as a state machine: holding, just sold (cooldown) or resting (free to buy). Track the best profit in each state.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>States at the end of each day</b>:</p>
+<ul>
+<li><code>hold</code>: you own a share. Either you already held one, or you bought today (only possible from <code>rest</code>): <code>max(hold, rest − p)</code>.</li>
+<li><code>sold</code>: you sold today: <code>hold + p</code>.</li>
+<li><code>rest</code>: no share and not selling today: <code>max(rest, sold)</code> (yesterday's sale is over).</li>
+</ul>
+<p>Update all three from <b>yesterday's</b> values at once (tuple assignment). The answer is max(sold, rest).</p>
+<pre><code class="py sol">
+class Solution:
+    def maxProfit(self, prices: list[int]) -> int:
+        hold, sold, rest = float('-inf'), 0, 0
+        for p in prices:
+            hold, sold, rest = max(hold, rest - p), hold + p, max(rest, sold)
+        return max(sold, rest)
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+<p>The whole stock family (one transaction, unlimited, k transactions, fee, cooldown) is the same state machine with different transitions.</p>
+</details>
+<p class="small"><b>Takeaway:</b> When the rules depend on "what mode am I in", make the mode part of the state: dp[i][mode]. Then write the transitions.</p>
+</section>
+
+<section class="prob" data-id="coin-change-ii">
+<p><b>Task.</b> Count the <b>combinations</b> of coins (unlimited supply) that make the amount. Order doesn't matter: 1+2 and 2+1 are the same.</p>
+<details class="hint"><summary>Hint 1</summary><p>Looping amounts outside and coins inside counts ordered sequences (permutations). How do you count each multiset once?</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Put the coins in the outer loop: you decide how many of coin 1 to use, then coin 2, and so on, so each combination is built in one canonical order.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>State</b>: dp[c][a] = ways to make amount a using only the first c coin types. Use coin c (stay on c, since it can be reused) or don't (move past it): <code>dp[c][a] = dp[c−1][a] + dp[c][a − coin]</code>. Rolled into one array with the <b>coin loop outside</b> and amounts going up (up = reuse allowed):</p>
+<pre><code class="py sol">
+class Solution:
+    def change(self, amount: int, coins: list[int]) -> int:
+        dp = [1] + [0] * amount            # one way to make 0: use nothing
+        for coin in coins:
+            for a in range(coin, amount + 1):
+                dp[a] += dp[a - coin]
+        return dp[amount]
+</code></pre>
+<p class="cx"><b>Time</b> O(coins × amount) · <b>Space</b> O(amount)</p>
+<div class="callout"><span class="label">Loop order decides what you count</span>coins outside → <b>combinations</b> (this problem). Amount outside, coins inside → <b>permutations</b> (Combination Sum IV, LC 377).</div>
+</details>
+<p class="small"><b>Takeaway:</b> In counting knapsacks, the loop order decides whether order matters. Know which is which and why.</p>
+</section>
+
+<section class="prob" data-id="target-sum">
+<p><b>Task.</b> Put + or − in front of each number. How many sign assignments make the total equal target?</p>
+<details class="hint"><summary>Hint 1</summary><p>Memoise on (index, running sum). The sums are bounded by ±sum(nums).</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Maths: the plus-set P satisfies P − (total − P) = target, so P = (total + target) / 2. Count subsets with that sum.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Direct DP</b>: <code>ways(i, s) = ways(i+1, s + nums[i]) + ways(i+1, s − nums[i])</code>, which is a straightforward memo over (index, sum).</p>
+<p><b>Reduction to subset count</b>: if P is the sum of the numbers given +, then <code>P − (total − P) = target</code>, so <code>P = (total + target) / 2</code>. That must be a non-negative integer, or the answer is 0. Then count the subsets summing to P with the 0/1 knapsack (inner loop going down).</p>
+<pre><code class="py sol">
+class Solution:
+    def findTargetSumWays(self, nums: list[int], target: int) -> int:
+        total = sum(nums)
+        if abs(target) &gt; total or (total + target) % 2:
+            return 0
+        P = (total + target) // 2
+        dp = [1] + [0] * P
+        for x in nums:
+            for s in range(P, x - 1, -1):
+                dp[s] += dp[s - x]
+        return dp[P]
+</code></pre>
+<p class="cx"><b>Time</b> O(n × P) · <b>Space</b> O(P)</p>
+<p>Zeros work automatically: each 0 doubles the count (+0 and −0 are different assignments), and the downward loop includes s = 0 when x = 0.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Sign-assignment problems often reduce algebraically to "count subsets with sum X", a 0/1 knapsack.</p>
+</section>
+
+<section class="prob" data-id="interleaving-string">
+<p><b>Task.</b> Is s3 formed by interleaving s1 and s2 (keeping each one's internal order)?</p>
+<details class="hint"><summary>Hint</summary><p>State (i, j): the first i characters of s1 and j of s2 have been used, matching s3[:i+j]. The next character of s3 must come from s1[i] or s2[j].</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Greedy fails when both strings offer the same next character: you don't know which to take. DP tries both. <b>State</b>: dp[i][j] = can <code>s1[:i]</code> and <code>s2[:j]</code> interleave to <code>s3[:i+j]</code>? It's true if (dp[i−1][j] and s1[i−1] == s3[i+j−1]) or (dp[i][j−1] and s2[j−1] == s3[i+j−1]).</p>
+<pre><code class="py sol">
+class Solution:
+    def isInterleave(self, s1: str, s2: str, s3: str) -> bool:
+        m, n = len(s1), len(s2)
+        if m + n != len(s3):
+            return False
+        dp = [[False] * (n + 1) for _ in range(m + 1)]
+        dp[0][0] = True
+        for i in range(m + 1):
+            for j in range(n + 1):
+                if i &gt; 0 and dp[i - 1][j] and s1[i - 1] == s3[i + j - 1]:
+                    dp[i][j] = True
+                if j &gt; 0 and dp[i][j - 1] and s2[j - 1] == s3[i + j - 1]:
+                    dp[i][j] = True
+        return dp[m][n]
+</code></pre>
+<p class="cx"><b>Time</b> O(m·n) · <b>Space</b> O(m·n) (O(n) with one row)</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Is this built from both sequences in order?" means two-pointer state with a choice at each step, so a 2-D DP over (i, j).</p>
+</section>
+
+<section class="prob" data-id="longest-increasing-path-in-a-matrix">
+<p><b>Task.</b> In a grid of integers, find the length of the longest path that moves in 4 directions to strictly larger values.</p>
+<details class="hint"><summary>Hint</summary><p>"Strictly increasing" means a path can never revisit a cell, so the moves form a DAG. Memoise the longest path starting at each cell.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><code>dfs(r, c)</code> = 1 + max of dfs over neighbours with larger values. No visited set is needed: values strictly increase along a path, so no cycles are possible. Each cell is computed once (memo), so the total is O(R·C).</p>
+<pre><code class="py sol">
+from functools import cache
+
+class Solution:
+    def longestIncreasingPath(self, matrix: list[list[int]]) -> int:
+        R, C = len(matrix), len(matrix[0])
+        @cache
+        def dfs(r, c):
+            best = 1
+            for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 &lt;= nr &lt; R and 0 &lt;= nc &lt; C and matrix[nr][nc] &gt; matrix[r][c]:
+                    best = max(best, 1 + dfs(nr, nc))
+            return best
+        return max(dfs(r, c) for r in range(R) for c in range(C))
+</code></pre>
+<p class="cx"><b>Time</b> O(R·C) · <b>Space</b> O(R·C)</p>
+<p>Alternative: topological sort (BFS peeling cells with no smaller neighbour, layer by layer); the number of layers is the answer.</p>
+</details>
+<p class="small"><b>Takeaway:</b> DFS + memo works whenever the dependency graph has no cycles (a DAG). Strict ordering guarantees that.</p>
+</section>
+
+<section class="prob" data-id="distinct-subsequences">
+<p><b>Task.</b> How many distinct subsequences of s equal t?</p>
+<details class="hint"><summary>Hint</summary><p>dp[i][j] = number of ways s[i:] contains t[j:]. At s[i], you either use it to match t[j] (if equal) or skip it.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>State</b> (suffixes): dp[i][j] = number of ways <code>s[i:]</code> forms <code>t[j:]</code>. Skipping s[i] always counts: <code>dp[i+1][j]</code>. If <code>s[i] == t[j]</code>, also add matching it: <code>dp[i+1][j+1]</code>. <b>Base</b>: j == len(t) → 1 (t is fully matched); i == len(s) with j &lt; len(t) → 0.</p>
+<pre><code class="py sol">
+class Solution:
+    def numDistinct(self, s: str, t: str) -> int:
+        m, n = len(s), len(t)
+        dp = [[0] * (n + 1) for _ in range(m + 1)]
+        for i in range(m + 1):
+            dp[i][n] = 1
+        for i in range(m - 1, -1, -1):
+            for j in range(n - 1, -1, -1):
+                dp[i][j] = dp[i + 1][j]
+                if s[i] == t[j]:
+                    dp[i][j] += dp[i + 1][j + 1]
+        return dp[0][0]
+</code></pre>
+<p class="cx"><b>Time</b> O(m·n) · <b>Space</b> O(m·n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Counting embeddings: each character of s is either used (if it matches) or skipped; add up both.</p>
+</section>
+
+<section class="prob" data-id="edit-distance">
+<p><b>Task.</b> Minimum number of insertions, deletions and replacements to turn word1 into word2.</p>
+<details class="hint"><summary>Hint</summary><p>Compare the last characters. If they're equal, there's no cost. Otherwise try each of the three operations; each one shrinks the problem in a different way.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>State</b>: dp[i][j] = edits to turn <code>a[:i]</code> into <code>b[:j]</code>. If <code>a[i−1] == b[j−1]</code>: dp[i−1][j−1]. Otherwise 1 + min of:</p>
+<ul>
+<li><b>replace</b> a[i−1] with b[j−1]: dp[i−1][j−1]</li>
+<li><b>delete</b> a[i−1]: dp[i−1][j]</li>
+<li><b>insert</b> b[j−1] at the end of a: dp[i][j−1]</li>
+</ul>
+<p><b>Base</b>: dp[i][0] = i (delete everything), dp[0][j] = j (insert everything).</p>
+<pre><code class="py sol">
+class Solution:
+    def minDistance(self, word1: str, word2: str) -> int:
+        m, n = len(word1), len(word2)
+        dp = [[0] * (n + 1) for _ in range(m + 1)]
+        for i in range(m + 1):
+            dp[i][0] = i
+        for j in range(n + 1):
+            dp[0][j] = j
+        for i in range(1, m + 1):
+            for j in range(1, n + 1):
+                if word1[i - 1] == word2[j - 1]:
+                    dp[i][j] = dp[i - 1][j - 1]
+                else:
+                    dp[i][j] = 1 + min(dp[i - 1][j - 1], dp[i - 1][j], dp[i][j - 1])
+        return dp[m][n]
+</code></pre>
+<p class="cx"><b>Time</b> O(m·n) · <b>Space</b> O(m·n)</p>
+<table class="trace"><tr><th></th><th>""</th><th>r</th><th>o</th><th>s</th></tr>
+<tr><th>""</th><td>0</td><td>1</td><td>2</td><td>3</td></tr>
+<tr><th>h</th><td>1</td><td>1</td><td>2</td><td>3</td></tr>
+<tr><th>o</th><td>2</td><td>2</td><td>1</td><td>2</td></tr>
+<tr><th>r</th><td>3</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><th>s</th><td>4</td><td>3</td><td>3</td><td>2</td></tr>
+<tr><th>e</th><td>5</td><td>4</td><td>4</td><td class="hl-cell">3</td></tr></table>
+<p class="small muted">"horse" → "ros" = 3.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Edit distance = LCS-style table with three operations, each corresponding to one neighbour cell. Be able to say which neighbour is which operation.</p>
+</section>
+
+<section class="prob" data-id="burst-balloons">
+<p><b>Task.</b> Bursting balloon i earns <code>nums[left] × nums[i] × nums[right]</code> (its current neighbours; past the ends counts as 1). Maximise the total from bursting all balloons.</p>
+<details class="hint"><summary>Hint 1</summary><p>Choosing the <i>first</i> balloon to burst changes the neighbours of everything else. Choose the <b>last</b> one instead.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>If k is the last balloon burst in the open interval (l, r), its neighbours at that moment are exactly l and r, and the two sides are independent.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Pad with 1s: <code>a = [1] + nums + [1]</code>. <b>State</b>: dp[l][r] = max coins from bursting every balloon <b>strictly between</b> l and r (l and r stay). <b>Pick the last one</b>, k, in (l, r): when it bursts, everything else between l and r is gone, so it earns <code>a[l]·a[k]·a[r]</code>. Before that, (l, k) and (k, r) were cleared independently:</p>
+<div class="formula">dp[l][r] = max over l &lt; k &lt; r of  dp[l][k] + a[l]·a[k]·a[r] + dp[k][r]</div>
+<p>Fill by increasing interval length so smaller intervals are ready first.</p>
+<pre><code class="py sol">
+class Solution:
+    def maxCoins(self, nums: list[int]) -> int:
+        a = [1] + nums + [1]
+        n = len(a)
+        dp = [[0] * n for _ in range(n)]
+        for length in range(2, n):                  # r - l
+            for l in range(0, n - length):
+                r = l + length
+                best = 0
+                for k in range(l + 1, r):
+                    best = max(best, dp[l][k] + a[l] * a[k] * a[r] + dp[k][r])
+                dp[l][r] = best
+        return dp[0][n - 1]
+</code></pre>
+<p class="cx"><b>Time</b> O(n³) · <b>Space</b> O(n²)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Interval DP: dp[l][r] over sub-ranges, filled by length. When the "first choice" breaks independence, think about the <b>last</b> choice instead.</p>
+</section>
+
+<section class="prob" data-id="regular-expression-matching">
+<p><b>Task.</b> Implement full-string matching with <code>.</code> (any one character) and <code>*</code> (zero or more of the preceding element).</p>
+<details class="hint"><summary>Hint 1</summary><p>State dp(i, j): does s[i:] match p[j:]? First decide whether s[i] matches p[j] (equal, or p[j] == '.').</p></details>
+<details class="hint"><summary>Hint 2</summary><p>If p[j+1] is '*': either skip "x*" entirely (dp(i, j+2)), or, if the first character matches, consume one character of s and stay on the same pattern (dp(i+1, j)).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Top-down on suffixes reads like the rules themselves:</p>
+<ul>
+<li><code>first = i &lt; len(s) and p[j] in (s[i], '.')</code></li>
+<li>If the next pattern character is <code>*</code>: <b>zero uses</b> → dp(i, j+2); <b>one more use</b> → first and dp(i+1, j) (stay on j, because the star can keep going).</li>
+<li>Otherwise: first and dp(i+1, j+1).</li>
+<li>Base: the pattern is used up → match iff s is used up too.</li>
+</ul>
+<pre><code class="py sol">
+from functools import cache
+
+class Solution:
+    def isMatch(self, s: str, p: str) -> bool:
+        @cache
+        def dp(i, j):
+            if j == len(p):
+                return i == len(s)
+            first = i &lt; len(s) and p[j] in (s[i], '.')
+            if j + 1 &lt; len(p) and p[j + 1] == '*':
+                return dp(i, j + 2) or (first and dp(i + 1, j))
+            return first and dp(i + 1, j + 1)
+        return dp(0, 0)
+</code></pre>
+<p class="cx"><b>Time</b> O(m·n) · <b>Space</b> O(m·n)</p>
+<p>Note that the base case checks <code>j == len(p)</code>, not i: an empty s can still match a pattern like "a*b*".</p>
+</details>
+<p class="small"><b>Takeaway:</b> For complex matching rules, write top-down on (i, j) suffixes, one branch per rule. <code>*</code> = "skip it" or "use one and stay".</p>
+</section>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>Off-by-one between dp indices (prefix length) and string indices: dp[i] talks about <code>s[i−1]</code>.</li>
+<li>Forgetting row 0 / column 0 base cases (the empty prefix).</li>
+<li>Coin Change II with the loops swapped (counts permutations).</li>
+<li>Interval DP filled in the wrong order: smaller intervals must be done first, so loop by length.</li>
+<li><code>[[0] * n] * m</code>: every row is the same list.</li>
+</ul>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Two strings</b><span>dp[i][j] on prefixes; match → diagonal; mismatch → drop one / edit</span>
+<b>Grid</b><span>from up/left; one rolling row</span>
+<b>Knapsack count</b><span>coins outside = combinations; 0/1 goes down</span>
+<b>State machine</b><span>dp[i][mode] (stocks)</span>
+<b>DAG memo</b><span>strictly increasing moves → DFS + cache</span>
+<b>Interval</b><span>dp[l][r], choose the last action k, fill by length</span>
+<b>Matching</b><span>top-down on suffixes; '*' = skip or use-and-stay</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

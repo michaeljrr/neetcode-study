@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-D Dynamic Programming · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="dp-1d">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>1-D Dynamic Programming</h1>
+<p class="lead">DP is recursion that remembers. When a brute-force recursion solves the <b>same sub-problem over and over</b>, storing each answer the first time turns exponential time into (number of distinct sub-problems) × (work per sub-problem). This page teaches the method you'll use for every DP problem.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The big idea</h2>
+<p>Climbing Stairs: how many ways to climb n stairs taking 1 or 2 steps at a time? The last move was either a 1-step from stair n−1 or a 2-step from stair n−2, so <code>ways(n) = ways(n−1) + ways(n−2)</code>. Written as plain recursion:</p>
+<pre><code class="py">
+def ways(n):
+    if n &lt;= 1: return 1
+    return ways(n - 1) + ways(n - 2)      # O(2^n): the same values are recomputed many times
+</code></pre>
+<pre><code class="py">
+#                 ways(5)
+#             /            \
+#        ways(4)          ways(3)        &lt;- ways(3) computed twice,
+#        /     \          /     \           ways(2) three times, ...
+#   ways(3)  ways(2)  ways(2)  ways(1)
+</code></pre>
+<p>There are only n+1 <b>distinct</b> calls. Store each result and the tree collapses to a line: O(n). Two properties make DP possible:</p>
+<ul>
+<li><b>Optimal substructure</b>: the answer to the problem can be built from answers to smaller versions of the same problem.</li>
+<li><b>Overlapping sub-problems</b>: those smaller versions repeat. (If they never repeat, it's plain divide and conquer, like merge sort.)</li>
+</ul>
+
+<h2>The DP method: five steps</h2>
+<ol class="steps">
+<li><b>State</b>: what defines a sub-problem? Write it as a sentence: "<code>dp[i]</code> = the max money robbing houses <code>i..n−1</code>." Choosing the state is most of the work. Ask what information about "where I am" the future needs. Usually it's an index, sometimes plus a small extra (remaining capacity, holding a stock or not).</li>
+<li><b>Recurrence</b>: how does the state's answer follow from smaller states? Think about the <b>last (or first) decision</b>: "rob house i or skip it"; "the last coin used"; "the first piece of the string".</li>
+<li><b>Base cases</b>: the smallest states you can answer directly (empty string, index past the end, amount 0).</li>
+<li><b>Order</b>: compute states so each one's dependencies are ready, either by recursion + memo (automatic) or by loops in the right direction.</li>
+<li><b>Answer</b>: which state (or max over states) is the final answer?</li>
+</ol>
+
+<h3 class="toc-item">Top-down (memoisation) vs bottom-up (tabulation)</h3>
+<div class="cols-2">
+<div>
+<p><b>Top-down</b>: write the recursion, add a cache. Closest to how you think about the problem, and only visits the states it needs. Watch out for Python's recursion limit.</p>
+<pre><code class="py">
+from functools import cache
+@cache
+def dp(i):
+    if i &gt;= n: return 0
+    return max(nums[i] + dp(i + 2), dp(i + 1))
+return dp(0)
+</code></pre></div>
+<div>
+<p><b>Bottom-up</b>: fill a table in dependency order. No recursion, and usually easier to optimise for space.</p>
+<pre><code class="py">
+dp = [0] * (n + 2)
+for i in range(n - 1, -1, -1):
+    dp[i] = max(nums[i] + dp[i + 2], dp[i + 1])
+return dp[0]
+</code></pre></div>
+</div>
+<div class="callout tip"><span class="label">Recommended workflow in interviews</span>(1) Write the brute-force recursion with clear arguments. (2) Notice the arguments repeat, so add <code>@cache</code> (now it's top-down DP, already optimal in time). (3) If asked, convert to bottom-up and drop the table to a few variables. Each step is a small, safe change.</div>
+
+<h3 class="toc-item">Space optimisation</h3>
+<p>If <code>dp[i]</code> only depends on <code>dp[i+1]</code> and <code>dp[i+2]</code>, keep two variables instead of an array: O(1) space. Most 1-D problems below end this way.</p>
+
+<h3 class="toc-item">Complexity</h3>
+<p><b>Time = number of states × work per state.</b> Space = number of states (before optimisation), plus recursion depth for top-down.</p>
+
+<h2>The 1-D families</h2>
+<div class="table-wrap"><table>
+<tr><th>Family</th><th>Recurrence shape</th><th>Problems</th></tr>
+<tr><td>Fibonacci-like</td><td>dp[i] from dp[i−1], dp[i−2]</td><td>Climbing Stairs, Min Cost Stairs, Decode Ways</td></tr>
+<tr><td>Take / skip</td><td>dp[i] = max(take i + dp[i+2], skip dp[i+1])</td><td>House Robber I/II</td></tr>
+<tr><td>Unbounded knapsack</td><td>dp[a] = best over items of dp[a − item]</td><td>Coin Change, Word Break</td></tr>
+<tr><td>0/1 knapsack</td><td>reachable sums, iterate capacity backwards</td><td>Partition Equal Subset Sum</td></tr>
+<tr><td>Ending at i</td><td>dp[i] = best subsequence/subarray ending at i</td><td>LIS, Maximum Product Subarray</td></tr>
+<tr><td>Palindromes</td><td>expand around each centre (or 2-D dp[i][j])</td><td>Longest Palindromic Substring, Palindromic Substrings</td></tr>
+</table></div>
+
+<h2>When it's DP</h2>
+<ul>
+<li><span class="signal">number of ways</span> <span class="signal">minimum cost</span> <span class="signal">maximum profit</span> <span class="signal">is it possible</span>, where choices interact</li>
+<li>greedy has a counter-example (Coin Change with [1, 3, 4], amount 6)</li>
+<li>a brute-force recursion whose arguments are small integers that repeat</li>
+<li>"longest/shortest subsequence" (non-contiguous, so no sliding window)</li>
+</ul>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="climbing-stairs">
+<p><b>Task.</b> n stairs, 1 or 2 steps at a time. How many distinct ways to reach the top?</p>
+<details class="hint"><summary>Hint</summary><p>How did you arrive at stair n? From n−1 or from n−2.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>State</b>: ways(i) = number of ways to reach stair i. <b>Recurrence</b>: ways(i) = ways(i−1) + ways(i−2). <b>Base</b>: ways(0) = ways(1) = 1. That's the Fibonacci sequence. Keep only the last two values.</p>
+<pre><code class="py sol">
+class Solution:
+    def climbStairs(self, n: int) -> int:
+        a, b = 1, 1               # ways(0), ways(1)
+        for _ in range(n - 1):
+            a, b = b, a + b
+        return b
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Count the ways" with choices of step size means summing over the last move.</p>
+</section>
+
+<section class="prob" data-id="min-cost-climbing-stairs">
+<p><b>Task.</b> <code>cost[i]</code> is paid when you step on stair i; you can climb 1 or 2 at a time and start on stair 0 or 1. Minimum cost to reach the top (just past the last stair)?</p>
+<details class="hint"><summary>Hint</summary><p>To reach position i, you were on i−1 or i−2 and paid that stair's cost.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>State</b>: dp[i] = min cost to <i>stand on</i> position i (not yet paying for it). dp[0] = dp[1] = 0 (free starts). dp[i] = min(dp[i−1] + cost[i−1], dp[i−2] + cost[i−2]). The answer is dp[n].</p>
+<pre><code class="py sol">
+class Solution:
+    def minCostClimbingStairs(self, cost: list[int]) -> int:
+        a, b = 0, 0                          # dp[i-2], dp[i-1]
+        for i in range(2, len(cost) + 1):
+            a, b = b, min(b + cost[i - 1], a + cost[i - 2])
+        return b
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Same shape as Climbing Stairs with min instead of +. Define the state precisely: does dp[i] include cost[i] or not?</p>
+</section>
+
+<section class="prob" data-id="house-robber">
+<p><b>Task.</b> Houses in a row with money; you can't rob two adjacent houses. Maximise the total.</p>
+<details class="hint"><summary>Hint</summary><p>At house i: rob it (then you can't rob i−1) or skip it.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>State</b>: best(i) = max money from houses 0..i. <b>Choice at house i</b>: rob it → <code>nums[i] + best(i−2)</code>; skip it → <code>best(i−1)</code>. Take the max. Only the last two values are needed.</p>
+<table class="trace"><tr><th>i</th><th>nums</th><th>rob i</th><th>skip i</th><th>best</th></tr>
+<tr><td>0</td><td>2</td><td>2</td><td>0</td><td>2</td></tr><tr><td>1</td><td>7</td><td>7</td><td>2</td><td>7</td></tr>
+<tr><td>2</td><td>9</td><td>11</td><td>7</td><td>11</td></tr><tr><td>3</td><td>3</td><td>10</td><td>11</td><td>11</td></tr>
+<tr><td>4</td><td>1</td><td>12</td><td>11</td><td class="hl-cell">12</td></tr></table>
+<pre><code class="py sol">
+class Solution:
+    def rob(self, nums: list[int]) -> int:
+        prev2, prev1 = 0, 0                   # best(i-2), best(i-1)
+        for x in nums:
+            prev2, prev1 = prev1, max(prev1, prev2 + x)
+        return prev1
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> The take/skip recurrence: best(i) = max(skip: best(i−1), take: value + best(i−2)). Delete and Earn reduces to it too.</p>
+</section>
+
+<section class="prob" data-id="house-robber-ii">
+<p><b>Task.</b> House Robber, but the houses form a circle: the first and last are adjacent.</p>
+<details class="hint"><summary>Hint</summary><p>You can't take both the first and the last. So either exclude the first house or exclude the last, and both cases are straight lines.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Break the circle: answer = max(rob(nums[1:]), rob(nums[:−1])). Each is the linear problem. Edge case: a single house (both slices would be empty).</p>
+<pre><code class="py sol">
+class Solution:
+    def rob(self, nums: list[int]) -> int:
+        def line(arr):
+            prev2, prev1 = 0, 0
+            for x in arr:
+                prev2, prev1 = prev1, max(prev1, prev2 + x)
+            return prev1
+        if len(nums) == 1:
+            return nums[0]
+        return max(line(nums[1:]), line(nums[:-1]))
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n) for the slices (O(1) with index ranges)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Circular constraint → solve the linear version twice, once excluding each end.</p>
+</section>
+
+<section class="prob" data-id="longest-palindromic-substring">
+<p><b>Task.</b> Return the longest palindromic substring.</p>
+<details class="hint"><summary>Hint</summary><p>Every palindrome mirrors around a centre. There are 2n − 1 centres: each character, and each gap between two characters (even length).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>DP view</b>: <code>pal[i][j] = s[i] == s[j] and pal[i+1][j−1]</code>, an O(n²) table. <b>Expand around centre</b> uses the same dependency without the table: start from each centre and grow outwards while the ends match. O(n²) time, O(1) space, and the version interviewers usually expect.</p>
+<pre><code class="py sol">
+class Solution:
+    def longestPalindrome(self, s: str) -> str:
+        best_l, best_len = 0, 0
+        def expand(l, r):
+            nonlocal best_l, best_len
+            while l &gt;= 0 and r &lt; len(s) and s[l] == s[r]:
+                l -= 1
+                r += 1
+            if r - l - 1 &gt; best_len:              # palindrome is s[l+1 .. r-1]
+                best_l, best_len = l + 1, r - l - 1
+        for i in range(len(s)):
+            expand(i, i)          # odd length
+            expand(i, i + 1)      # even length
+        return s[best_l:best_l + best_len]
+</code></pre>
+<p class="cx"><b>Time</b> O(n²) · <b>Space</b> O(1)</p>
+<p>Manacher's algorithm does it in O(n), but it's rarely expected. Mention that it exists.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Palindromic substrings → expand from all 2n − 1 centres. Don't forget the even-length centres.</p>
+</section>
+
+<section class="prob" data-id="palindromic-substrings">
+<p><b>Task.</b> Count all palindromic substrings (different positions count separately).</p>
+<details class="hint"><summary>Hint</summary><p>Same expansion. Every successful expansion step is one more palindrome.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<pre><code class="py sol">
+class Solution:
+    def countSubstrings(self, s: str) -> int:
+        count = 0
+        for centre in range(2 * len(s) - 1):
+            l = centre // 2
+            r = l + centre % 2                # even centres: between l and l+1
+            while l &gt;= 0 and r &lt; len(s) and s[l] == s[r]:
+                count += 1
+                l -= 1
+                r += 1
+        return count
+</code></pre>
+<p class="cx"><b>Time</b> O(n²) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> One loop over 2n − 1 centres covers both odd and even palindromes.</p>
+</section>
+
+<section class="prob" data-id="decode-ways">
+<p><b>Task.</b> Letters map to "1"–"26". How many ways can a digit string be decoded? ("226" → BZ, VF, BBF = 3.)</p>
+<details class="hint"><summary>Hint</summary><p>At each position, take one digit (if it isn't '0') or two digits (if they form 10–26).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>State</b>: dp[i] = number of ways to decode the prefix <code>s[:i]</code>. <b>Recurrence</b>: dp[i] += dp[i−1] if <code>s[i−1] != '0'</code> (single digit); dp[i] += dp[i−2] if <code>10 ≤ int(s[i−2:i]) ≤ 26</code> (pair). <b>Base</b>: dp[0] = 1 (one way to decode nothing). It's Climbing Stairs with conditions on each step.</p>
+<pre><code class="py sol">
+class Solution:
+    def numDecodings(self, s: str) -> int:
+        prev2, prev1 = 1, 1 if s[0] != '0' else 0     # dp[0], dp[1]
+        for i in range(2, len(s) + 1):
+            cur = 0
+            if s[i - 1] != '0':
+                cur += prev1
+            if 10 &lt;= int(s[i - 2:i]) &lt;= 26:
+                cur += prev2
+            prev2, prev1 = prev1, cur
+        return prev1
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+<p><b>Zeros are the trap</b>: "06" isn't a valid pair; "0" alone isn't a letter; "100" has 0 decodings.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Counting parses of a string = Fibonacci-style DP with validity checks on each "step size".</p>
+</section>
+
+<section class="prob" data-id="coin-change">
+<p><b>Task.</b> Coin denominations (unlimited supply) and an amount. Fewest coins that make the amount, or −1.</p>
+<details class="hint"><summary>Hint 1</summary><p>Greedy (biggest coin first) fails: coins [1, 3, 4], amount 6 → greedy 4+1+1 (3 coins) vs 3+3 (2 coins).</p></details>
+<details class="hint"><summary>Hint 2</summary><p>dp[a] = fewest coins for amount a = 1 + min over coins c of dp[a − c].</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>State</b>: dp[a] = min coins to make amount a. <b>Last coin used</b> is some c, leaving a − c: <code>dp[a] = 1 + min(dp[a − c])</code>. <b>Base</b>: dp[0] = 0; unreachable = ∞. Fill a from 1 to amount.</p>
+<pre><code class="py sol">
+class Solution:
+    def coinChange(self, coins: list[int], amount: int) -> int:
+        INF = amount + 1                       # more than any real answer
+        dp = [0] + [INF] * amount
+        for a in range(1, amount + 1):
+            for c in coins:
+                if c &lt;= a and dp[a - c] + 1 &lt; dp[a]:
+                    dp[a] = dp[a - c] + 1
+        return dp[amount] if dp[amount] != INF else -1
+</code></pre>
+<p class="cx"><b>Time</b> O(amount × coins) · <b>Space</b> O(amount)</p>
+<p>This is an <b>unbounded knapsack</b> (each coin can be reused). A BFS over amounts also works: fewest coins = fewest steps from 0 to amount.</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Min items to reach a total, unlimited reuse" means dp over totals, trying every item as the last one.</p>
+</section>
+
+<section class="prob" data-id="maximum-product-subarray">
+<p><b>Task.</b> The contiguous subarray with the largest product.</p>
+<details class="hint"><summary>Hint</summary><p>A negative number turns the smallest product into the largest. Track both the max and the min product ending at each index.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Kadane's idea for sums ("extend or restart") almost works, but a very negative product times a negative becomes very positive. So keep two states: <code>hi</code> = max product of a subarray ending here, <code>lo</code> = min product ending here. For a new x, the candidates are x, x·hi and x·lo. A zero resets both naturally (the candidates become 0 and x).</p>
+<pre><code class="py sol">
+class Solution:
+    def maxProduct(self, nums: list[int]) -> int:
+        best = hi = lo = nums[0]
+        for x in nums[1:]:
+            candidates = (x, x * hi, x * lo)
+            hi, lo = max(candidates), min(candidates)
+            best = max(best, hi)
+        return best
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> When an operation can flip the order (negatives with multiplication), carry both extremes as the state.</p>
+</section>
+
+<section class="prob" data-id="word-break">
+<p><b>Task.</b> Can string s be split into a sequence of dictionary words (words may repeat)?</p>
+<details class="hint"><summary>Hint</summary><p>dp[i] = can the prefix s[:i] be split? It can if some word ends exactly at i and the part before it can be split.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>State</b>: dp[i] = True if <code>s[:i]</code> can be segmented. <b>Recurrence</b>: dp[i] = any(dp[i − len(w)] and s ends with w at position i, for w in words). <b>Base</b>: dp[0] = True.</p>
+<pre><code class="py sol">
+class Solution:
+    def wordBreak(self, s: str, wordDict: list[str]) -> bool:
+        words = set(wordDict)
+        lengths = {len(w) for w in words}
+        dp = [True] + [False] * len(s)
+        for i in range(1, len(s) + 1):
+            for L in lengths:
+                if L &lt;= i and dp[i - L] and s[i - L:i] in words:
+                    dp[i] = True
+                    break
+        return dp[len(s)]
+</code></pre>
+<p class="cx"><b>Time</b> O(n · distinct lengths · L) · <b>Space</b> O(n)</p>
+<p>Without memoisation, the plain backtracking "try every prefix" is exponential on inputs like "aaaa…ab". Word Break II (list all sentences) is backtracking + memo.</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Can the prefix be built from pieces?" means a boolean DP over prefix lengths, trying each piece as the last one.</p>
+</section>
+
+<section class="prob" data-id="longest-increasing-subsequence">
+<p><b>Task.</b> Length of the longest strictly increasing subsequence (not necessarily contiguous).</p>
+<details class="hint"><summary>Hint 1</summary><p>dp[i] = length of the longest increasing subsequence ending at index i. It extends any earlier j with a smaller value.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>O(n log n): keep <code>tails[k]</code> = smallest possible tail of an increasing subsequence of length k+1, and binary search where each number goes.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>O(n²) DP</b> (explain this first): <code>dp[i] = 1 + max(dp[j] for j &lt; i if nums[j] &lt; nums[i])</code>, default 1. The answer is max(dp).</p>
+<pre><code class="py">
+dp = [1] * n
+for i in range(n):
+    for j in range(i):
+        if nums[j] &lt; nums[i]:
+            dp[i] = max(dp[i], dp[j] + 1)
+return max(dp)
+</code></pre>
+<p><b>O(n log n), patience sorting</b>: <code>tails</code> is always increasing. For each x, find the first tail ≥ x (bisect_left). If there is none, x extends the longest subsequence (append); otherwise replace that tail with x. A smaller tail is never worse, because it leaves more room to extend later. The length of <code>tails</code> is the answer. (<code>tails</code> itself is not necessarily a real subsequence, but its length is right.)</p>
+<pre><code class="py sol">
+import bisect
+
+class Solution:
+    def lengthOfLIS(self, nums: list[int]) -> int:
+        tails = []
+        for x in nums:
+            i = bisect.bisect_left(tails, x)
+            if i == len(tails):
+                tails.append(x)
+            else:
+                tails[i] = x
+        return len(tails)
+</code></pre>
+<p class="cx"><b>Time</b> O(n log n) · <b>Space</b> O(n)</p>
+<p>For a non-decreasing subsequence, use <code>bisect_right</code>.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Subsequence DP is often "best ending at i". LIS also has a greedy + binary search speed-up: know both.</p>
+</section>
+
+<section class="prob" data-id="partition-equal-subset-sum">
+<p><b>Task.</b> Can the array be split into two subsets with equal sums?</p>
+<details class="hint"><summary>Hint</summary><p>That's "is there a subset summing to total / 2?" (total must be even). Track which sums are reachable using each number at most once.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Reduce</b>: target = total / 2 (odd total → False). This is a <b>0/1 knapsack</b> feasibility check: <code>dp[s]</code> = can some subset of the numbers seen so far sum to s? For each number x, every reachable s makes s + x reachable.</p>
+<p><b>Why iterate s downwards</b>: in a 1-D array, going upwards would let x be used twice in the same pass (dp[s − x] might already include x). Going downwards reads only values from before x was considered.</p>
+<pre><code class="py sol">
+class Solution:
+    def canPartition(self, nums: list[int]) -> bool:
+        total = sum(nums)
+        if total % 2:
+            return False
+        target = total // 2
+        dp = [True] + [False] * target
+        for x in nums:
+            for s in range(target, x - 1, -1):     # downwards: each x used once
+                if dp[s - x]:
+                    dp[s] = True
+            if dp[target]:
+                return True
+        return dp[target]
+</code></pre>
+<p class="cx"><b>Time</b> O(n × target) · <b>Space</b> O(target)</p>
+<p>Set version: <code>reach = {0}; for x: reach |= {s + x for s in reach}</code>. It's easy to explain, with the same complexity bound.</p>
+</details>
+<p class="small"><b>Takeaway:</b> 0/1 knapsack = reachable sums, inner loop going <b>down</b>. Unbounded knapsack (Coin Change) goes up.</p>
+</section>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>A vague state ("dp[i] is the answer for i"). Write the exact sentence, including whether i is inclusive.</li>
+<li>Wrong base cases (dp[0] for "empty prefix" is usually 1 for counting, 0 for min-cost, True for feasibility).</li>
+<li>Iterating 0/1 knapsack upwards (items get reused) or unbounded knapsack downwards (items can't be reused).</li>
+<li>Using greedy where a counter-example exists.</li>
+<li>Forgetting that top-down recursion depth can hit Python's limit (~1000) for n around 10⁴.</li>
+</ul>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Method</b><span>state sentence → recurrence from the last choice → base → order → answer</span>
+<b>Workflow</b><span>brute recursion → @cache → bottom-up → rolling variables</span>
+<b>Complexity</b><span>states × work per state</span>
+<b>Fibonacci-like</b><span>stairs, decode ways</span>
+<b>Take / skip</b><span>house robber (circle: solve twice)</span>
+<b>Knapsack</b><span>unbounded loops up (coins); 0/1 loops down (partition)</span>
+<b>Ending at i</b><span>LIS (+ patience sorting), max product (track min and max)</span>
+<b>Palindromes</b><span>expand around 2n − 1 centres</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

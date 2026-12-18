@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binary Search · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="binary-search">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Binary Search</h1>
+<p class="lead">If you can ask a yes/no question that is "no, no, no, …, yes, yes, yes" across a range, you can find the boundary in O(log n) by halving the range each step. That covers far more than finding a value in a sorted array.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The big idea: search for a boundary</h2>
+<p>Forget "find the target" for a moment. The general form is:</p>
+<div class="callout"><span class="label">Monotonic predicate</span>You have a range of candidates [lo, hi] and a test <code>ok(x)</code> that is <b>false for every x below some point and true from that point on</b>: F F F F T T T. Binary search finds the <b>first T</b> in O(log(range)) tests.</div>
+<p>Examples of <code>ok</code>:</p>
+<ul>
+<li>Sorted array, find target: <code>ok(i) = nums[i] ≥ target</code>. The first T is where the target is (or would be inserted).</li>
+<li>Koko: <code>ok(speed) = "can finish all piles in h hours at this speed"</code>. Faster always works if slower works.</li>
+<li>Rotated array minimum: <code>ok(i) = nums[i] ≤ nums[-1]</code>. Every element of the right sorted part is ≤ the last element; every element of the left part is greater.</li>
+</ul>
+<p>Each test throws away half of the remaining candidates, so a range of 10⁹ needs only about 30 tests.</p>
+
+<h2>One template, no off-by-one bugs</h2>
+<p>Most binary-search bugs come from mixing conventions. Pick one and use it every time. This site uses the <b>half-open "first true"</b> template:</p>
+<pre><code class="py">
+def first_true(lo, hi, ok):
+    """Smallest x in [lo, hi) with ok(x) True; returns hi if none is."""
+    while lo &lt; hi:
+        mid = (lo + hi) // 2
+        if ok(mid):
+            hi = mid          # mid could be the answer: keep it in range
+        else:
+            lo = mid + 1      # mid is definitely not: discard it
+    return lo                 # lo == hi == the boundary
+</code></pre>
+<p><b>Why it always ends</b>: <code>mid</code> is always &lt; hi (integer division rounds down), so <code>hi = mid</code> shrinks the range, and <code>lo = mid + 1</code> also shrinks it. When <code>lo == hi</code> the range has one candidate left, the boundary.</p>
+<p><b>Invariant</b>: the answer is always inside [lo, hi]. Everything before lo is known false; hi is known true (or is the "none" sentinel).</p>
+<div class="callout tip"><span class="label">Reading off other answers</span>
+<ul>
+<li><b>Exact match</b>: <code>i = first_true(0, n, lambda i: nums[i] &gt;= target)</code>, then check <code>i &lt; n and nums[i] == target</code>.</li>
+<li><b>Last element ≤ x</b> = (first element &gt; x) − 1.</li>
+<li><b>Minimise a value that works</b> (Koko, capacity): first_true over the value range.</li>
+<li><b>Maximise a value that works</b> (e.g. largest x with f(x) ≤ limit): find the first x that fails, then subtract 1.</li>
+</ul></div>
+<p>The classic "closed interval" version <code>while lo &lt;= hi: … return mid when equal</code> is fine for plain exact search (it's the first problem below). For everything else, the boundary template is safer.</p>
+<p><b>Overflow note</b>: in Java/C++ use <code>lo + (hi − lo) / 2</code>. Python ints don't overflow.</p>
+
+<h2>When to use it</h2>
+<ul>
+<li><span class="signal">sorted</span> + <span class="signal">find</span> in <span class="signal">O(log n)</span></li>
+<li><span class="signal">minimum X such that…</span> / <span class="signal">maximum X such that…</span>, where feasibility is monotonic in X → <b>binary search on the answer</b></li>
+<li>values or answers up to 10⁹ with n around 10⁵: O(n log(range)) fits</li>
+<li><span class="signal">rotated sorted</span> arrays, <span class="signal">sorted matrix</span>, <span class="signal">timestamps</span> (last value at or before t)</li>
+<li>a sorted structure where each step tells you which half the answer is in</li>
+</ul>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="binary-search">
+<p><b>Task.</b> Sorted array of distinct integers. Return the index of <code>target</code>, or −1.</p>
+<details class="hint"><summary>Hint</summary><p>Compare with the middle element. Which half can't contain the target?</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>The classic closed-interval version: the search range is [lo, hi] inclusive. If <code>nums[mid] &lt; target</code>, the target is right of mid; if greater, it's left of mid. Exclude mid each time (<code>mid ± 1</code>) so the range always shrinks.</p>
+<pre><code class="py sol">
+class Solution:
+    def search(self, nums: list[int], target: int) -> int:
+        lo, hi = 0, len(nums) - 1
+        while lo &lt;= hi:
+            mid = (lo + hi) // 2
+            if nums[mid] == target:
+                return mid
+            if nums[mid] &lt; target:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        return -1
+</code></pre>
+<p class="cx"><b>Time</b> O(log n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Know this version by heart. Stating the invariant ("target, if present, is in [lo, hi]") is what convinces an interviewer the code is correct.</p>
+</section>
+
+<section class="prob" data-id="search-a-2d-matrix">
+<p><b>Task.</b> Each row is sorted, and each row's first value is greater than the previous row's last. Is <code>target</code> in the matrix? O(log(m·n)).</p>
+<details class="hint"><summary>Hint</summary><p>Read row by row, the matrix is one sorted array of length m·n. How do you turn a flat index into (row, col)?</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Treat it as a virtual sorted array of length m·n. Flat index i ↔ <code>(i // n, i % n)</code>. Binary search over [0, m·n).</p>
+<pre><code class="py sol">
+class Solution:
+    def searchMatrix(self, matrix: list[list[int]], target: int) -> bool:
+        m, n = len(matrix), len(matrix[0])
+        lo, hi = 0, m * n - 1
+        while lo &lt;= hi:
+            mid = (lo + hi) // 2
+            v = matrix[mid // n][mid % n]
+            if v == target:
+                return True
+            if v &lt; target:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        return False
+</code></pre>
+<p class="cx"><b>Time</b> O(log(m·n)) · <b>Space</b> O(1)</p>
+<p><b>Contrast</b>: Search a 2D Matrix II (LC 240) has rows and columns sorted <i>separately</i>, so it isn't one sorted sequence. Start at the top-right corner and step left or down (O(m + n)).</p>
+</details>
+<p class="small"><b>Takeaway:</b> If a structure can be read as one sorted sequence through an index mapping, binary search the mapped index.</p>
+</section>
+
+<section class="prob" data-id="koko-eating-bananas">
+<p><b>Task.</b> Piles of bananas, h hours. At speed k, Koko eats one pile per hour (eating min(k, pile)). Find the minimum k that finishes within h hours.</p>
+<details class="hint"><summary>Hint 1</summary><p>If speed k works, does k+1 work? So "works" is monotonic in k.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Binary search k in [1, max(piles)]. Hours at speed k = Σ ceil(p / k).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Binary search on the answer.</b> The candidates are speeds 1..max(piles): at speed max(piles) every pile takes one hour, and h ≥ number of piles is guaranteed. <code>ok(k) = hours(k) ≤ h</code> is F…F T…T, so find the first T.</p>
+<p><code>ceil(p / k)</code> in integers is <code>(p + k − 1) // k</code> (or <code>-(-p // k)</code>). Avoid floats.</p>
+<pre><code class="py sol">
+class Solution:
+    def minEatingSpeed(self, piles: list[int], h: int) -> int:
+        def hours(k):
+            return sum((p + k - 1) // k for p in piles)
+        lo, hi = 1, max(piles)
+        while lo &lt; hi:
+            mid = (lo + hi) // 2
+            if hours(mid) &lt;= h:
+                hi = mid          # mid works; maybe something slower works too
+            else:
+                lo = mid + 1      # too slow
+        return lo
+</code></pre>
+<p class="cx"><b>Time</b> O(n log(max pile)) · <b>Space</b> O(1)</p>
+<p>The same template solves Capacity To Ship Packages Within D Days, Split Array Largest Sum, Minimum Number of Days to Make m Bouquets…</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Minimum value such that it's feasible", with monotonic feasibility, means binary search over values with an O(n) feasibility check.</p>
+</section>
+
+<section class="prob" data-id="find-minimum-in-rotated-sorted-array">
+<p><b>Task.</b> A sorted array of distinct values was rotated (e.g. [3,4,5,1,2]). Find the minimum in O(log n).</p>
+<details class="hint"><summary>Hint</summary><p>Compare <code>nums[mid]</code> with <code>nums[hi]</code>. If mid's value is bigger, the "drop" (and the minimum) is to the right.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>The rotated array is two ascending runs: a left run of big values, then a right run of small values. The minimum is the start of the right run. Compare with the right end:</p>
+<ul>
+<li><code>nums[mid] &gt; nums[hi]</code>: mid is in the left (big) run, so the minimum is strictly right of mid: <code>lo = mid + 1</code>.</li>
+<li>otherwise mid is in the right run: the minimum is at mid or left of it: <code>hi = mid</code>.</li>
+</ul>
+<p>This is the "first true" template with <code>ok(i) = nums[i] ≤ nums[-1]</code>.</p>
+<pre><code class="py sol">
+class Solution:
+    def findMin(self, nums: list[int]) -> int:
+        lo, hi = 0, len(nums) - 1
+        while lo &lt; hi:
+            mid = (lo + hi) // 2
+            if nums[mid] &gt; nums[hi]:
+                lo = mid + 1
+            else:
+                hi = mid
+        return nums[lo]
+</code></pre>
+<p class="cx"><b>Time</b> O(log n) · <b>Space</b> O(1)</p>
+<p><b>Why compare with hi and not lo?</b> Comparing with the right end works whether or not the array is rotated at all. With lo, the un-rotated case needs special handling.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Look for a property that splits the array into F…F T…T. Here it's "≤ the last element".</p>
+</section>
+
+<section class="prob" data-id="search-in-rotated-sorted-array">
+<p><b>Task.</b> Search for <code>target</code> in a rotated sorted array of distinct values. Return its index or −1, in O(log n).</p>
+<details class="hint"><summary>Hint</summary><p>For any mid, at least one of [lo..mid] and [mid..hi] is properly sorted. Check whether the target lies inside that sorted half.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Cutting a rotated array at mid always leaves <b>at least one half sorted</b>. If <code>nums[lo] ≤ nums[mid]</code>, the left half is sorted; otherwise the right half is. For the sorted half you can test "is the target inside?" with two comparisons. If yes, search there; if no, search the other half.</p>
+<pre><code class="py sol">
+class Solution:
+    def search(self, nums: list[int], target: int) -> int:
+        lo, hi = 0, len(nums) - 1
+        while lo &lt;= hi:
+            mid = (lo + hi) // 2
+            if nums[mid] == target:
+                return mid
+            if nums[lo] &lt;= nums[mid]:                 # left half sorted
+                if nums[lo] &lt;= target &lt; nums[mid]:
+                    hi = mid - 1
+                else:
+                    lo = mid + 1
+            else:                                     # right half sorted
+                if nums[mid] &lt; target &lt;= nums[hi]:
+                    lo = mid + 1
+                else:
+                    hi = mid - 1
+        return -1
+</code></pre>
+<p class="cx"><b>Time</b> O(log n) · <b>Space</b> O(1)</p>
+<p>Use <code>≤</code> in <code>nums[lo] ≤ nums[mid]</code>: when lo == mid the "left half" is one element, which counts as sorted.</p>
+<p>Alternative: find the rotation point with the previous problem, then binary search the correct run.</p>
+</details>
+<p class="small"><b>Takeaway:</b> When the whole range isn't monotonic, find a part that is (one sorted half) and decide using only that part.</p>
+</section>
+
+<section class="prob" data-id="time-based-key-value-store">
+<p><b>Task.</b> Design <code>set(key, value, timestamp)</code> and <code>get(key, timestamp)</code>, which returns the value with the largest timestamp ≤ the given one (or ""). Timestamps for a key arrive in increasing order.</p>
+<details class="hint"><summary>Hint</summary><p>Per key, the (timestamp, value) list is already sorted because timestamps arrive in increasing order. Binary search for the last timestamp ≤ t.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Store <code>key → list of (timestamp, value)</code>. Appends keep it sorted, since timestamps only grow. For <code>get</code>, find the <b>last</b> entry with timestamp ≤ t = (first entry with timestamp &gt; t) − 1.</p>
+<pre><code class="py sol">
+from collections import defaultdict
+
+class TimeMap:
+    def __init__(self):
+        self.store = defaultdict(list)       # key -> [(timestamp, value)], sorted
+
+    def set(self, key: str, value: str, timestamp: int) -> None:
+        self.store[key].append((timestamp, value))
+
+    def get(self, key: str, timestamp: int) -> str:
+        arr = self.store.get(key, [])
+        lo, hi = 0, len(arr)                 # first index with time > timestamp
+        while lo &lt; hi:
+            mid = (lo + hi) // 2
+            if arr[mid][0] &gt; timestamp:
+                hi = mid
+            else:
+                lo = mid + 1
+        return arr[lo - 1][1] if lo &gt; 0 else ""
+</code></pre>
+<p class="cx"><b>Time</b> set O(1), get O(log n) · <b>Space</b> O(n)</p>
+<p>With <code>bisect</code>: <code>i = bisect.bisect_right(arr, (timestamp, chr(127)))</code>. Writing it by hand avoids comparing values on timestamp ties.</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Latest at or before t" = upper bound − 1. Data that arrives in time order is already sorted for free.</p>
+</section>
+
+<section class="prob" data-id="median-of-two-sorted-arrays">
+<p><b>Task.</b> Two sorted arrays of sizes m and n. Return the median of the combined data in O(log(min(m, n))).</p>
+<details class="hint"><summary>Hint 1</summary><p>The median splits the combined data into a left half and a right half of (almost) equal size, with every left element ≤ every right element.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>If i elements of the left half come from A, then <code>half − i</code> come from B. Binary search i on the shorter array until the cross conditions hold.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Merging is O(m + n). For the log solution, think of <b>partitions</b>. Let A be the shorter array and <code>half = (m + n + 1) // 2</code> the size of the left half. Choose i elements from A (A[:i]) and j = half − i from B (B[:j]) for the left half. The partition is correct iff</p>
+<div class="formula">A[i−1] ≤ B[j]   and   B[j−1] ≤ A[i]</div>
+<p>(the left side's largest from each array is ≤ the right side's smallest from the other). Out-of-range indices act as −∞ / +∞.</p>
+<ul>
+<li>If <code>A[i−1] &gt; B[j]</code>, i is too big: move left (<code>hi = i − 1</code>).</li>
+<li>If <code>B[j−1] &gt; A[i]</code>, i is too small: move right (<code>lo = i + 1</code>).</li>
+</ul>
+<p>Once correct: odd total → median = max(left side); even → (max(left) + min(right)) / 2.</p>
+<pre><code class="py sol">
+class Solution:
+    def findMedianSortedArrays(self, nums1: list[int], nums2: list[int]) -> float:
+        A, B = nums1, nums2
+        if len(A) &gt; len(B):
+            A, B = B, A                      # binary search the shorter array
+        m, n = len(A), len(B)
+        half = (m + n + 1) // 2
+        lo, hi = 0, m
+        while lo &lt;= hi:
+            i = (lo + hi) // 2               # elements taken from A
+            j = half - i                     # elements taken from B
+            a_left = A[i - 1] if i &gt; 0 else float('-inf')
+            a_right = A[i] if i &lt; m else float('inf')
+            b_left = B[j - 1] if j &gt; 0 else float('-inf')
+            b_right = B[j] if j &lt; n else float('inf')
+            if a_left &lt;= b_right and b_left &lt;= a_right:
+                if (m + n) % 2:
+                    return float(max(a_left, b_left))
+                return (max(a_left, b_left) + min(a_right, b_right)) / 2
+            if a_left &gt; b_right:
+                hi = i - 1
+            else:
+                lo = i + 1
+        return 0.0
+</code></pre>
+<p class="cx"><b>Time</b> O(log(min(m, n))) · <b>Space</b> O(1)</p>
+<p>Searching the <b>shorter</b> array guarantees j = half − i stays within [0, n].</p>
+</details>
+<p class="small"><b>Takeaway:</b> Binary search can look for a <i>split point</i>, not just a value. Write the correctness condition of the split, then move toward satisfying it.</p>
+</section>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>Mixing templates: <code>while lo &lt;= hi</code> with <code>hi = mid</code> loops forever. Pair the loop condition with the update rule consistently.</li>
+<li>Using <code>mid = (lo + hi) // 2</code> with <code>lo = mid</code>: when hi = lo + 1, mid == lo and nothing changes, so it loops forever. Use <code>(lo + hi + 1) // 2</code> in that case, or stick with the "first true" template.</li>
+<li>Wrong search range for "binary search on the answer": the lower bound must be feasible-or-less (1, not 0, for a speed) and the upper bound must be definitely feasible.</li>
+<li>Float division for ceilings; use <code>(p + k − 1) // k</code>.</li>
+</ul>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Core</b><span>find the boundary of a monotonic predicate F…F T…T</span>
+<b>Template</b><span><code>while lo &lt; hi: mid; ok → hi = mid; else lo = mid + 1</code></span>
+<b>On the answer</b><span>min speed / capacity / days: search values, check feasibility in O(n)</span>
+<b>Rotated</b><span>compare with the right end; one half is always sorted</span>
+<b>Partition</b><span>Median of Two Sorted Arrays: search the split, check the cross conditions</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

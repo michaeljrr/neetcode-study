@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tries · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="tries">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Tries</h1>
+<p class="lead">A trie (prefix tree) stores strings character by character along paths from the root. Every word sharing a prefix shares that path, so "does any word start with …?" takes O(length of the prefix), however many words are stored.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The big idea</h2>
+<p>With a hash set of words you can ask "is <i>apple</i> a word?" in O(L), but "is <i>app</i> the <b>start</b> of any word?" needs a scan of every word. A trie answers both by walking one character per level:</p>
+<pre><code class="py">
+#            (root)
+#           /      \
+#          a        b
+#          |        |
+#          p        a
+#          |        |
+#          p*       t*        * = end of a word
+#          |
+#          l
+#          |
+#          e*
+# words: app, apple, bat
+</code></pre>
+<ul>
+<li>Each node has up to 26 children (a dict, or an array of 26) and an <code>end</code> flag meaning "a word finishes here".</li>
+<li><b>Insert / search / startsWith</b>: walk or create one node per character, O(L).</li>
+<li><b>Space</b>: O(total characters stored), less when words share prefixes.</li>
+</ul>
+<pre><code class="py">
+class TrieNode:
+    def __init__(self):
+        self.children = {}      # char -> TrieNode
+        self.end = False        # a word ends here
+</code></pre>
+
+<h3 class="toc-item">Why tries beat hashing for search-many-words</h3>
+<p>The real power shows when you search <b>many words at once</b> while exploring something else (a grid, a stream of characters). Walking the trie alongside the exploration lets you <b>stop the moment the current path is no longer a prefix of any word</b>. That pruning is what makes Word Search II feasible.</p>
+
+<h2>When to use it</h2>
+<ul>
+<li><span class="signal">prefix</span> <span class="signal">starts with</span> <span class="signal">autocomplete</span> <span class="signal">dictionary</span></li>
+<li><span class="signal">search many words</span> in a grid or text at once</li>
+<li><span class="signal">wildcard</span> character matching against a word list</li>
+<li><span class="signal">maximum XOR of two numbers</span> (a trie over bits; beyond the 150)</li>
+</ul>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="implement-trie-prefix-tree">
+<p><b>Task.</b> Implement <code>insert(word)</code>, <code>search(word)</code> (exact word stored?) and <code>startsWith(prefix)</code>.</p>
+<details class="hint"><summary>Hint</summary><p>search and startsWith walk the same way; they differ only in whether the final node must be marked as a word end.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<pre><code class="py sol">
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.end = False
+
+class Trie:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def insert(self, word: str) -> None:
+        node = self.root
+        for c in word:
+            node = node.children.setdefault(c, TrieNode())
+        node.end = True
+
+    def _walk(self, s):
+        node = self.root
+        for c in s:
+            if c not in node.children:
+                return None
+            node = node.children[c]
+        return node
+
+    def search(self, word: str) -> bool:
+        node = self._walk(word)
+        return node is not None and node.end
+
+    def startsWith(self, prefix: str) -> bool:
+        return self._walk(prefix) is not None
+</code></pre>
+<p class="cx"><b>Time</b> O(L) per operation · <b>Space</b> O(total characters inserted)</p>
+<p>An array of 26 children (<code>[None] * 26</code>) is faster in compiled languages. A dict is simpler in Python and stores only the children that exist.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Know this by heart. The <code>end</code> flag is what separates "word" from "prefix".</p>
+</section>
+
+<section class="prob" data-id="design-add-and-search-words-data-structure">
+<p><b>Task.</b> <code>addWord(word)</code>, and <code>search(pattern)</code> where <code>.</code> matches any single letter.</p>
+<details class="hint"><summary>Hint</summary><p>Normal characters follow one child. A dot must try every child, so the search becomes a DFS.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Store words in a trie. Search with <code>dfs(i, node)</code>: for a letter, follow that one child; for <code>.</code>, recurse into every child and succeed if any succeeds. At the end of the pattern, check <code>node.end</code>.</p>
+<pre><code class="py sol">
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.end = False
+
+class WordDictionary:
+    def __init__(self):
+        self.root = TrieNode()
+
+    def addWord(self, word: str) -> None:
+        node = self.root
+        for c in word:
+            node = node.children.setdefault(c, TrieNode())
+        node.end = True
+
+    def search(self, word: str) -> bool:
+        def dfs(i, node):
+            if i == len(word):
+                return node.end
+            c = word[i]
+            if c == '.':
+                return any(dfs(i + 1, child) for child in node.children.values())
+            if c not in node.children:
+                return False
+            return dfs(i + 1, node.children[c])
+        return dfs(0, self.root)
+</code></pre>
+<p class="cx"><b>Time</b> add O(L); search O(L) without dots, up to O(26<sup>d</sup>·L) with d dots (bounded by the trie size) · <b>Space</b> O(total characters)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Wildcards turn a trie walk into a DFS over children. The trie still prunes every branch that can't match.</p>
+</section>
+
+<section class="prob" data-id="word-search-ii">
+<p><b>Task.</b> Given a letter grid and a list of words, return every word that can be traced by moving between adjacent cells (up, down, left, right), using each cell at most once per word.</p>
+<details class="hint"><summary>Hint 1</summary><p>Running Word Search once per word repeats huge amounts of work. Put all the words in a trie.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>DFS from every cell while walking the trie. If the current path isn't a trie prefix, stop immediately.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Why a trie</b>: separate searches for 10⁴ words each re-explore the grid. With one trie of all words, a single DFS from each cell follows the trie as it goes; when the cell's letter isn't a child of the current trie node, <b>no word</b> continues that way, so the whole branch is pruned.</p>
+<ol>
+<li>Insert all words; store the full word at its end node (<code>node.word = w</code>) so you don't have to rebuild it from the path.</li>
+<li>From each cell: if its letter is a child of the root, DFS. Mark the cell visited (temporarily set it to <code>'#'</code>), recurse to its 4 neighbours, then restore it.</li>
+<li>On reaching a node with <code>word</code>, record it and clear it (so it's reported once).</li>
+<li><b>Prune the trie</b>: after exploring, if a child node has no children and no word left, delete it. Searches then get faster as words are found.</li>
+</ol>
+<pre><code class="py sol">
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.word = None
+
+class Solution:
+    def findWords(self, board: list[list[str]], words: list[str]) -> list[str]:
+        root = TrieNode()
+        for w in words:
+            node = root
+            for c in w:
+                node = node.children.setdefault(c, TrieNode())
+            node.word = w
+        rows, cols = len(board), len(board[0])
+        res = []
+
+        def dfs(r, c, parent):
+            ch = board[r][c]
+            node = parent.children[ch]
+            if node.word:
+                res.append(node.word)
+                node.word = None                    # report once
+            board[r][c] = '#'                       # mark visited
+            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nr, nc = r + dr, c + dc
+                if 0 &lt;= nr &lt; rows and 0 &lt;= nc &lt; cols and board[nr][nc] in node.children:
+                    dfs(nr, nc, node)
+            board[r][c] = ch                        # restore
+            if not node.children and not node.word:
+                del parent.children[ch]             # prune exhausted branch
+
+        for r in range(rows):
+            for c in range(cols):
+                if board[r][c] in root.children:
+                    dfs(r, c, root)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(R·C·4·3<sup>L−1</sup>) worst case (L = max word length), far less in practice thanks to pruning · <b>Space</b> O(total characters in words)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Many patterns searched together means one trie, walked alongside the search, cutting every branch that stops being a prefix. Marking and unmarking the grid is the <a href="backtracking.html">backtracking</a> pattern.</p>
+</section>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Node</b><span>children map + end flag (or the stored word)</span>
+<b>Ops</b><span>insert / search / startsWith in O(L)</span>
+<b>Wildcard</b><span>DFS over children on '.'</span>
+<b>Multi-word search</b><span>walk the trie during the DFS; prune non-prefixes and exhausted branches</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

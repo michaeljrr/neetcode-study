@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Pointers · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="two-pointers">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Two Pointers</h1>
+<p class="lead">Two indices walk through the data together. Each step uses what you know (usually that the data is sorted) to rule out a whole set of candidates at once, which turns O(n²) pair searches into O(n).</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The big idea</h2>
+<p>Take Two Sum on a <b>sorted</b> array. Brute force checks all n²/2 pairs. Put <code>l</code> at the smallest value and <code>r</code> at the largest, and look at <code>a[l] + a[r]</code>:</p>
+<ul>
+<li><b>Too big?</b> Then <code>a[r]</code> is too big to pair with <i>anything</i> still available: its smallest possible partner, <code>a[l]</code>, already overshoots. So <code>a[r]</code> can be discarded: <code>r -= 1</code>.</li>
+<li><b>Too small?</b> Symmetrically, <code>a[l]</code> is too small even with the largest partner, so <code>l += 1</code>.</li>
+</ul>
+<p>Every step <b>eliminates one element and all of its pairs</b>, so at most n steps are needed. This is the pattern behind most two-pointer arguments: <i>a comparison tells you which pointer can never be part of a better answer, so you move that one.</i></p>
+<div class="arr"><span class="on">1</span><span>3</span><span>4</span><span>6</span><span>8</span><span class="on">11</span></div>
+<p class="small muted">target 10: 1+11 = 12 too big → r moves left; 1+8 = 9 too small → l moves right; 3+8 = 11 → r; 3+6 = 9 → l; 4+6 = 10 ✓</p>
+
+<h2>The three shapes</h2>
+<h3 class="toc-item">1. Converging (opposite ends)</h3>
+<p><code>l = 0, r = n − 1</code>, move towards each other until they meet. Used for sorted pair sums, palindromes, container/area problems and reversing in place. You need a rule that safely decides which side to move.</p>
+<pre><code class="py">
+l, r = 0, len(a) - 1
+while l &lt; r:
+    if condition_says_left_is_useless:
+        l += 1
+    else:
+        r -= 1
+</code></pre>
+
+<h3 class="toc-item">2. Same direction (fast / slow, read / write)</h3>
+<p>Both start at the left. One reads every element, the other marks where the next "kept" element goes. Used for in-place filtering: remove duplicates, move zeroes, remove an element.</p>
+<pre><code class="py">
+write = 0
+for read in range(len(a)):
+    if keep(a[read]):
+        a[write] = a[read]
+        write += 1
+# a[:write] is the filtered array
+</code></pre>
+<p>The sliding window is this shape with a condition on the elements between the pointers, so it gets <a href="sliding-window.html">its own page</a>. Fast and slow pointers on linked lists are on the <a href="linked-list.html">Linked List</a> page.</p>
+
+<h3 class="toc-item">3. Fix one, two-pointer the rest</h3>
+<p>For triples (3Sum) or k-sum: sort, loop over the first element, and solve the remaining pair problem with converging pointers. O(n²) for 3Sum instead of O(n³).</p>
+
+<h2>When to use it</h2>
+<ul>
+<li><span class="signal">sorted array</span> + <span class="signal">pair / triplet with a target sum</span></li>
+<li><span class="signal">palindrome</span> <span class="signal">reverse</span> <span class="signal">compare from both ends</span></li>
+<li><span class="signal">in place</span> <span class="signal">O(1) extra space</span> on an array</li>
+<li><span class="signal">maximise area / width × height</span> between two positions</li>
+<li>a brute force over pairs where sorting is allowed (it costs O(n log n), still better than O(n²))</li>
+</ul>
+<div class="callout"><span class="label">Correctness habit</span>For converging pointers, always be able to finish this sentence: "When I move <code>l</code>, I'm discarding <code>a[l]</code> because no pair using it can beat what I already have / reach the target." If you can't, the greedy move may be wrong.</div>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="valid-palindrome">
+<p><b>Task.</b> After lower-casing and removing every non-alphanumeric character, does the string read the same forwards and backwards?</p>
+<details class="hint"><summary>Hint</summary><p>Building a cleaned copy works (O(n) space). Can you compare in place by skipping characters you don't care about?</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Converging pointers. Move <code>l</code> right past non-alphanumerics and <code>r</code> left past them, then compare lower-cased characters. If they differ, it's not a palindrome. Keep <code>l &lt; r</code> inside the skipping loops so the pointers never cross.</p>
+<pre><code class="py sol">
+class Solution:
+    def isPalindrome(self, s: str) -> bool:
+        l, r = 0, len(s) - 1
+        while l &lt; r:
+            while l &lt; r and not s[l].isalnum():
+                l += 1
+            while l &lt; r and not s[r].isalnum():
+                r -= 1
+            if s[l].lower() != s[r].lower():
+                return False
+            l += 1
+            r -= 1
+        return True
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+<p>Simpler, O(n) space: <code>t = [c.lower() for c in s if c.isalnum()]; return t == t[::-1]</code>. Give the in-place version if asked about space.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Palindrome checks are converging pointers. Skip ignorable characters inside the loop, and keep guarding <code>l &lt; r</code>.</p>
+</section>
+
+<section class="prob" data-id="two-sum-ii-input-array-is-sorted">
+<p><b>Task.</b> The array is sorted ascending. Return the <b>1-indexed</b> positions of the two numbers that sum to target, using O(1) extra space.</p>
+<details class="hint"><summary>Hint</summary><p>Start at both ends. If the sum is too big, which pointer can never help?</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>This is the converging argument from the top of the page. Sum too big → the right value is too big for every remaining partner → <code>r -= 1</code>. Too small → <code>l += 1</code>. Since a solution exists, the pointers never skip it: the eliminated element provably can't be in it.</p>
+<pre><code class="py sol">
+class Solution:
+    def twoSum(self, numbers: list[int], target: int) -> list[int]:
+        l, r = 0, len(numbers) - 1
+        while l &lt; r:
+            s = numbers[l] + numbers[r]
+            if s == target:
+                return [l + 1, r + 1]
+            if s &lt; target:
+                l += 1
+            else:
+                r -= 1
+        return []
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Sorted + pair sum means converging pointers (O(1) space). The unsorted version uses a hash map instead.</p>
+</section>
+
+<section class="prob" data-id="3sum">
+<p><b>Task.</b> Return all <b>unique</b> triplets <code>[a, b, c]</code> from the array with <code>a + b + c = 0</code>. No duplicate triplets in the output.</p>
+<details class="hint"><summary>Hint 1</summary><p>Sort first. Fix the first number <code>a = nums[i]</code>; then you need a pair summing to <code>−a</code> in the rest of the array.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>For duplicates: skip <code>i</code> if <code>nums[i] == nums[i−1]</code>, and after finding a triplet move <code>l</code> past equal values.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Reduce to Two Sum II.</b> After sorting, for each index i run converging pointers on <code>nums[i+1:]</code> looking for sum <code>−nums[i]</code>. That is n iterations × O(n) = O(n²), better than O(n³) brute force. A hash-set version is also O(n²) but makes de-duplication messy.</p>
+<p><b>De-duplication</b> is the part people get wrong:</p>
+<ul>
+<li><b>Outer loop</b>: if <code>nums[i] == nums[i−1]</code>, every triplet starting with this value was already found, so skip.</li>
+<li><b>After a hit</b>: move <code>l</code> forward while <code>nums[l] == nums[l−1]</code>. Otherwise the same (b, c) pair is reported again. Moving <code>l</code> past duplicates is enough: once b is fixed, c is forced.</li>
+<li><b>Early exit</b>: if <code>nums[i] &gt; 0</code>, everything after it is positive too, so no more triplets.</li>
+</ul>
+<pre><code class="py sol">
+class Solution:
+    def threeSum(self, nums: list[int]) -> list[list[int]]:
+        nums.sort()
+        res = []
+        for i in range(len(nums) - 2):
+            if nums[i] &gt; 0:
+                break
+            if i &gt; 0 and nums[i] == nums[i - 1]:
+                continue
+            l, r = i + 1, len(nums) - 1
+            while l &lt; r:
+                s = nums[i] + nums[l] + nums[r]
+                if s &lt; 0:
+                    l += 1
+                elif s &gt; 0:
+                    r -= 1
+                else:
+                    res.append([nums[i], nums[l], nums[r]])
+                    l += 1
+                    r -= 1
+                    while l &lt; r and nums[l] == nums[l - 1]:
+                        l += 1
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n²) · <b>Space</b> O(1) extra (O(n) or O(log n) for the sort)</p>
+</details>
+<p class="small"><b>Takeaway:</b> k-Sum = sort + fix (k−2) values + two pointers. Sorting also makes duplicates adjacent, so skipping equal neighbours removes duplicate answers.</p>
+</section>
+
+<section class="prob" data-id="container-with-most-water">
+<p><b>Task.</b> <code>height[i]</code> is a vertical line at x = i. Choose two lines that, with the x-axis, hold the most water: area = <code>(j − i) × min(h[i], h[j])</code>.</p>
+<details class="hint"><summary>Hint 1</summary><p>Start with the widest container (both ends). Moving any pointer inwards makes it narrower, so the only hope is a taller limiting line.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Which line limits the height? Can moving the <i>taller</i> one ever help?</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Why move the shorter line?</b> Say <code>h[l] &lt; h[r]</code>. Every container that keeps <code>l</code> and uses some r' &lt; r is <b>narrower</b>, and its height is still at most <code>h[l]</code> (the min can't exceed h[l]). So none of them can beat the current one, and <code>l</code> is finished. Discard it: <code>l += 1</code>. Moving the taller side instead can never increase the min, so it can only lose.</p>
+<pre><code class="py sol">
+class Solution:
+    def maxArea(self, height: list[int]) -> int:
+        l, r = 0, len(height) - 1
+        best = 0
+        while l &lt; r:
+            best = max(best, (r - l) * min(height[l], height[r]))
+            if height[l] &lt; height[r]:
+                l += 1
+            else:
+                r -= 1
+        return best
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> When the answer is limited by the smaller of two sides, move the smaller one. Be ready to explain why the discarded side can't be in a better answer.</p>
+</section>
+
+<section class="prob" data-id="trapping-rain-water">
+<p><b>Task.</b> Given bar heights, how much rain water is trapped between the bars?</p>
+<details class="hint"><summary>Hint 1</summary><p>Water above bar i = <code>min(highest bar to the left, highest bar to the right) − h[i]</code> (if positive).</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Precomputing left-max and right-max arrays gives O(n) space. With two pointers, if <code>leftMax &lt; rightMax</code>, the water at <code>l</code> is fully determined by leftMax.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Per-bar formula.</b> Water on bar i fills to the lower of the two "walls" around it, the tallest bar on each side: <code>water[i] = min(maxLeft[i], maxRight[i]) − h[i]</code>.</p>
+<p><b>Approach 1, prefix/suffix max</b> (O(n) space): build <code>maxLeft</code> going left to right, <code>maxRight</code> going right to left, then sum the formula. This is the "all except i" idea from Product Except Self.</p>
+<p><b>Approach 2, two pointers</b> (O(1) space): keep <code>leftMax</code> (max of h[0..l]) and <code>rightMax</code> (max of h[r..n−1]). If <code>leftMax &lt; rightMax</code>, then for bar l the true right wall is at least rightMax, which is already bigger than leftMax, so the min is leftMax. The water at l is <code>leftMax − h[l]</code>, without knowing the exact right maximum. Add it and move l. The other side is symmetric.</p>
+<pre><code class="py sol">
+class Solution:
+    def trap(self, height: list[int]) -> int:
+        if not height:
+            return 0
+        l, r = 0, len(height) - 1
+        left_max, right_max = height[l], height[r]
+        water = 0
+        while l &lt; r:
+            if left_max &lt; right_max:
+                l += 1
+                left_max = max(left_max, height[l])
+                water += left_max - height[l]     # never negative: left_max >= height[l]
+            else:
+                r -= 1
+                right_max = max(right_max, height[r])
+                water += right_max - height[r]
+        return water
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+<p>There is also a monotonic-stack solution that fills water "layer by layer" between bars. It's worth reading after the <a href="stack.html">Stack</a> page.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Write the per-element formula first (here min of two maxima). Then decide how to get its ingredients: prefix arrays, or two pointers that only process the side whose answer is already certain.</p>
+</section>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>Using converging pointers on <b>unsorted</b> data. The elimination argument needs order (or a property like "the min limits the height").</li>
+<li>3Sum: de-duplicating with a set of tuples. It works but is slower and misses the point. Skip equal neighbours instead.</li>
+<li>Inner skip loops without <code>l &lt; r</code>, so the pointers run past each other.</li>
+<li>Off-by-one: LeetCode's Two Sum II wants 1-indexed answers.</li>
+</ul>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Converging</b><span>sorted pair sums, palindromes, container area. Move the pointer that can't be part of a better answer.</span>
+<b>Same direction</b><span>in-place filtering (read/write), sliding windows</span>
+<b>Fix + pair</b><span>3Sum and k-Sum after sorting: O(n<sup>k−1</sup>)</span>
+<b>Two maxima</b><span>Trapping Rain Water: process the side with the smaller max</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

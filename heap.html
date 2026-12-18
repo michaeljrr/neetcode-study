@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heap / Priority Queue · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="heap">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Heap / Priority Queue</h1>
+<p class="lead">A heap gives you the smallest (or largest) item of a changing collection in O(1), and add/remove in O(log n). Use it when you repeatedly need "the best one right now": top-k, k-way merges, scheduling, Dijkstra, running medians.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The big idea</h2>
+<p>Sorting gives you everything in order, but only once: if items keep arriving or changing, you'd have to re-sort. A heap keeps just enough order to always know the minimum:</p>
+<ul>
+<li>A <b>binary heap</b> is a complete binary tree stored in an array: the children of index i are 2i+1 and 2i+2. The <b>heap property</b>: every parent ≤ its children, so the root <code>h[0]</code> is the minimum.</li>
+<li><b>Push</b>: add at the end, then "sift up" (swap with the parent while smaller), O(log n).</li>
+<li><b>Pop</b>: take the root, move the last element to the root, then "sift down" (swap with the smaller child while bigger), O(log n).</li>
+<li><b>Heapify</b> a whole list: O(n), not O(n log n), because most nodes are near the bottom and barely move.</li>
+</ul>
+<p>Python's <code>heapq</code> is a <b>min-heap</b>. For a max-heap, push negated values. See the <a href="python.html">Python toolkit</a> for the API.</p>
+
+<h2>The key techniques</h2>
+<h3 class="toc-item">1. Top-k with a heap of size k</h3>
+<p>To keep the <b>k largest</b>, use a <b>min</b>-heap of size k. Its root is the smallest of the kept items, the weakest member. A new item bigger than the root replaces it. At the end the heap holds the k largest, and the root is the k-th largest. This is O(n log k) and works on streams. (Opposite direction: keep the k smallest with a max-heap.)</p>
+<pre><code class="py">
+heap = []
+for x in stream:
+    heapq.heappush(heap, x)
+    if len(heap) &gt; k:
+        heapq.heappop(heap)        # evict the smallest; the k largest remain
+kth_largest = heap[0]
+</code></pre>
+<div class="callout"><span class="label">Counter-intuitive but key</span>k <b>largest</b> → <b>min</b>-heap; k <b>smallest</b> (or k closest) → <b>max</b>-heap. The heap's root is always the item you'd throw out next.</div>
+
+<h3 class="toc-item">2. K-way merge</h3>
+<p>Many sorted sources (lists, users' tweet feeds): put each source's current front in a heap, pop the smallest, then push that source's next item. O(N log k).</p>
+
+<h3 class="toc-item">3. Two heaps</h3>
+<p>Split the data into a lower half (a max-heap) and an upper half (a min-heap). The two roots are the middle elements, which gives the running median in O(log n) per insert.</p>
+
+<h3 class="toc-item">4. Greedy simulation</h3>
+<p>"Always process the largest / most urgent next" (Last Stone Weight, Task Scheduler, Dijkstra's closest-first): the heap supplies the next item to process.</p>
+
+<h3 class="toc-item">5. Lazy deletion</h3>
+<p>Heaps can't delete arbitrary items efficiently. Instead, leave stale entries in and skip them when they reach the top (check against a "current" record). Dijkstra does this, and so does a heap-based sliding-window max.</p>
+
+<h3 class="toc-item">Quickselect: the O(n) alternative for a single k-th</h3>
+<p>To find the k-th largest once, in an array you're allowed to modify: partition around a pivot like quicksort, then recurse into the side that contains position k. Average O(n), worst case O(n²) (made unlikely by a random pivot).</p>
+
+<h2>When to use it</h2>
+<ul>
+<li><span class="signal">k largest / smallest / closest / most frequent</span></li>
+<li><span class="signal">stream</span> of values with repeated "current best" queries</li>
+<li><span class="signal">merge k sorted</span></li>
+<li><span class="signal">median</span> of a changing set → two heaps</li>
+<li><span class="signal">repeatedly take the max / min and put something back</span> → simulation</li>
+<li><span class="signal">shortest path with weights</span> → Dijkstra (heap)</li>
+</ul>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="kth-largest-element-in-a-stream">
+<p><b>Task.</b> A class that starts with an array and a k; each <code>add(val)</code> returns the current k-th largest value.</p>
+<details class="hint"><summary>Hint</summary><p>Keep only the k largest values seen so far, in a min-heap. Its root is the answer.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<pre><code class="py sol">
+import heapq
+
+class KthLargest:
+    def __init__(self, k: int, nums: list[int]):
+        self.k = k
+        self.heap = nums[:]
+        heapq.heapify(self.heap)
+        while len(self.heap) &gt; k:
+            heapq.heappop(self.heap)
+
+    def add(self, val: int) -> int:
+        heapq.heappush(self.heap, val)
+        if len(self.heap) &gt; self.k:
+            heapq.heappop(self.heap)
+        return self.heap[0]
+</code></pre>
+<p class="cx"><b>Time</b> O(n log n) to build (O(n + (n−k) log n)), O(log k) per add · <b>Space</b> O(k)</p>
+</details>
+<p class="small"><b>Takeaway:</b> A size-k min-heap is the standard "k-th largest of a stream".</p>
+</section>
+
+<section class="prob" data-id="last-stone-weight">
+<p><b>Task.</b> Repeatedly smash the two heaviest stones: equal weights destroy both; otherwise the difference remains as a new stone. Return the last weight, or 0.</p>
+<details class="hint"><summary>Hint</summary><p>You repeatedly need the two largest items, and you insert new ones. Max-heap.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Simulate with a max-heap (negated values in Python).</p>
+<pre><code class="py sol">
+import heapq
+
+class Solution:
+    def lastStoneWeight(self, stones: list[int]) -> int:
+        heap = [-s for s in stones]
+        heapq.heapify(heap)
+        while len(heap) &gt; 1:
+            y = -heapq.heappop(heap)     # heaviest
+            x = -heapq.heappop(heap)     # second heaviest
+            if y != x:
+                heapq.heappush(heap, -(y - x))
+        return -heap[0] if heap else 0
+</code></pre>
+<p class="cx"><b>Time</b> O(n log n) · <b>Space</b> O(n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Repeatedly take the biggest and put something back" means a heap simulation.</p>
+</section>
+
+<section class="prob" data-id="k-closest-points-to-origin">
+<p><b>Task.</b> Return the k points closest to (0, 0).</p>
+<details class="hint"><summary>Hint</summary><p>Compare squared distances (no sqrt needed). k closest = k smallest, so keep a max-heap of size k.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Keep the k closest seen so far in a <b>max</b>-heap keyed by distance; the root is the farthest of them. A closer point evicts it. O(n log k). Squared distance preserves the order and avoids floats.</p>
+<pre><code class="py sol">
+import heapq
+
+class Solution:
+    def kClosest(self, points: list[list[int]], k: int) -> list[list[int]]:
+        heap = []                              # (-dist, x, y): max-heap by distance
+        for x, y in points:
+            d = x * x + y * y
+            heapq.heappush(heap, (-d, x, y))
+            if len(heap) &gt; k:
+                heapq.heappop(heap)            # drop the farthest
+        return [[x, y] for _, x, y in heap]
+</code></pre>
+<p class="cx"><b>Time</b> O(n log k) · <b>Space</b> O(k)</p>
+<p>Alternatives: sort by distance (O(n log n)), or quickselect (O(n) on average).</p>
+</details>
+<p class="small"><b>Takeaway:</b> k smallest by some key means a size-k max-heap keyed on it.</p>
+</section>
+
+<section class="prob" data-id="kth-largest-element-in-an-array">
+<p><b>Task.</b> Return the k-th largest element of an array (by sorted position, so duplicates count). Can you do it without sorting?</p>
+<details class="hint"><summary>Hint</summary><p>Size-k min-heap: O(n log k). Quickselect: average O(n).</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Heap</b>: the same as the stream version. <b>Quickselect</b>: the k-th largest is at index <code>n − k</code> in ascending order. Partition around a random pivot into &lt; pivot, = pivot and &gt; pivot, then recurse only into the part that contains the target index. Each level does O(size) work and the size shrinks by about half on average: n + n/2 + … = O(n).</p>
+<pre><code class="py sol">
+import random
+
+class Solution:
+    def findKthLargest(self, nums: list[int], k: int) -> int:
+        target = len(nums) - k                  # index in ascending order
+        def select(arr, idx):
+            pivot = random.choice(arr)
+            less = [x for x in arr if x &lt; pivot]
+            equal = [x for x in arr if x == pivot]
+            greater = [x for x in arr if x &gt; pivot]
+            if idx &lt; len(less):
+                return select(less, idx)
+            if idx &lt; len(less) + len(equal):
+                return pivot
+            return select(greater, idx - len(less) - len(equal))
+        return select(nums, target)
+</code></pre>
+<p class="cx"><b>Time</b> O(n) average, O(n²) worst · <b>Space</b> O(n) for this list-based version (in-place Lomuto/Hoare partitioning gives O(1))</p>
+<p>Heap one-liner: <code>heapq.nlargest(k, nums)[-1]</code>, O(n log k). The three-way split also stays fast when many values are equal.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Know both: heap (simple, works on streams) and quickselect (O(n) average, mention the worst case).</p>
+</section>
+
+<section class="prob" data-id="task-scheduler">
+<p><b>Task.</b> CPU tasks labelled A–Z each take one unit of time. The same task must wait at least n units between runs (idling is allowed). What is the minimum total time?</p>
+<details class="hint"><summary>Hint 1</summary><p>The most frequent task forces the structure: its copies must be n apart.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Formula: <code>(maxCount − 1) × (n + 1) + (number of tasks with maxCount)</code>, but never less than the number of tasks.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Simulation (heap + cooldown queue)</b>: each unit of time, run the task with the most remaining copies that isn't cooling down (max-heap). Put it in a queue with the time it becomes available again. It's greedy and correct, and makes a good discussion.</p>
+<p><b>Counting formula</b>: let f = max frequency. Lay out f "frames": the most frequent task A, followed by n slots, repeated f − 1 times, then a final partial frame. That gives <code>(f − 1)(n + 1)</code> units plus one final slot for each task that also has frequency f. Other tasks fill the idle slots. If there are more tasks than idle slots, no idling is needed and the answer is simply <code>len(tasks)</code>.</p>
+<pre><code class="py sol">
+from collections import Counter
+
+class Solution:
+    def leastInterval(self, tasks: list[str], n: int) -> int:
+        counts = Counter(tasks).values()
+        f = max(counts)
+        num_max = sum(1 for c in counts if c == f)
+        return max(len(tasks), (f - 1) * (n + 1) + num_max)
+</code></pre>
+<p class="cx"><b>Time</b> O(T) · <b>Space</b> O(26)</p>
+<details class="deep"><summary>Heap simulation version</summary>
+<pre><code class="py">
+import heapq
+from collections import Counter, deque
+
+def leastInterval(tasks, n):
+    heap = [-c for c in Counter(tasks).values()]
+    heapq.heapify(heap)
+    cooldown = deque()                 # (remaining_negated, time_available)
+    time = 0
+    while heap or cooldown:
+        time += 1
+        if heap:
+            rem = heapq.heappop(heap) + 1          # run one copy
+            if rem:
+                cooldown.append((rem, time + n))
+        if cooldown and cooldown[0][1] == time:
+            heapq.heappush(heap, cooldown.popleft()[0])
+    return time
+</code></pre></details>
+</details>
+<p class="small"><b>Takeaway:</b> Scheduling with cooldowns: greedily run the most frequent task. Often a counting argument gives a closed form; explain the "frames" picture.</p>
+</section>
+
+<section class="prob" data-id="design-twitter">
+<p><b>Task.</b> Design <code>postTweet</code>, <code>getNewsFeed(userId)</code> (the 10 most recent tweets from the user and everyone they follow), <code>follow</code> and <code>unfollow</code>.</p>
+<details class="hint"><summary>Hint</summary><p>Each user's tweets are already sorted by time. The feed is a k-way merge of the followed users' lists. Stop after 10.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Store <code>tweets[user]</code> = list of (time, tweetId), appended in time order, and <code>following[user]</code> = set. For a feed, push the newest tweet of each followed user (and self) into a max-heap of (−time, …), pop the newest, then push that user's next-older tweet. Stop after 10. A global counter serves as the timestamp.</p>
+<pre><code class="py sol">
+import heapq
+from collections import defaultdict
+
+class Twitter:
+    def __init__(self):
+        self.time = 0
+        self.tweets = defaultdict(list)        # user -> [(time, tweetId)]
+        self.following = defaultdict(set)
+
+    def postTweet(self, userId: int, tweetId: int) -> None:
+        self.tweets[userId].append((self.time, tweetId))
+        self.time += 1
+
+    def getNewsFeed(self, userId: int) -> list[int]:
+        heap = []
+        for u in self.following[userId] | {userId}:
+            if self.tweets[u]:
+                i = len(self.tweets[u]) - 1
+                t, tid = self.tweets[u][i]
+                heap.append((-t, tid, u, i))
+        heapq.heapify(heap)
+        feed = []
+        while heap and len(feed) &lt; 10:
+            _, tid, u, i = heapq.heappop(heap)
+            feed.append(tid)
+            if i &gt; 0:
+                t, tid2 = self.tweets[u][i - 1]
+                heapq.heappush(heap, (-t, tid2, u, i - 1))
+        return feed
+
+    def follow(self, followerId: int, followeeId: int) -> None:
+        if followerId != followeeId:
+            self.following[followerId].add(followeeId)
+
+    def unfollow(self, followerId: int, followeeId: int) -> None:
+        self.following[followerId].discard(followeeId)
+</code></pre>
+<p class="cx"><b>Time</b> getNewsFeed O(F + 10 log F) for F followees · others O(1) · <b>Space</b> O(users + tweets + follows)</p>
+</details>
+<p class="small"><b>Takeaway:</b> In design questions, spot the classic algorithm underneath: here, merge k sorted lists with early stopping.</p>
+</section>
+
+<section class="prob" data-id="find-median-from-data-stream">
+<p><b>Task.</b> Support <code>addNum(x)</code> and <code>findMedian()</code> as numbers arrive.</p>
+<details class="hint"><summary>Hint</summary><p>Keep the smaller half in a max-heap and the larger half in a min-heap, balanced in size. The median comes from the roots.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Invariants</b>: (1) every value in <code>small</code> (max-heap) ≤ every value in <code>large</code> (min-heap); (2) <code>len(small)</code> equals <code>len(large)</code> or exceeds it by one.</p>
+<p><b>Add</b>: push into small, then move small's max into large (this restores invariant 1 whatever x was), and if large is now bigger, move its min back to small (restores invariant 2).</p>
+<p><b>Median</b>: odd count → top of small; even → average of both tops.</p>
+<pre><code class="py sol">
+import heapq
+
+class MedianFinder:
+    def __init__(self):
+        self.small = []   # max-heap (negated): lower half
+        self.large = []   # min-heap: upper half
+
+    def addNum(self, num: int) -> None:
+        heapq.heappush(self.small, -num)
+        heapq.heappush(self.large, -heapq.heappop(self.small))
+        if len(self.large) &gt; len(self.small):
+            heapq.heappush(self.small, -heapq.heappop(self.large))
+
+    def findMedian(self) -> float:
+        if len(self.small) &gt; len(self.large):
+            return float(-self.small[0])
+        return (-self.small[0] + self.large[0]) / 2
+</code></pre>
+<p class="cx"><b>Time</b> add O(log n), median O(1) · <b>Space</b> O(n)</p>
+<p><b>Follow-ups</b>: values only in 0..100 → a count array and walk to the middle; median of a sliding window → two heaps with lazy deletion, or a sorted container.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Running median means two heaps meeting in the middle. State both invariants explicitly.</p>
+</section>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>Using a max-heap for "k largest" (it then holds everything). Use a size-k <b>min</b>-heap.</li>
+<li>Forgetting to negate on the way in <i>and</i> on the way out of a Python max-heap.</li>
+<li>Pushing objects that can't be compared without a tie-breaker.</li>
+<li>Calling <code>heapq.heappush</code> on a list that was never heapified (sorted lists are already heaps).</li>
+<li>Saying heapify is O(n log n). It is O(n).</li>
+</ul>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Min-heap size k</b><span>k largest / k-th largest (stream)</span>
+<b>Max-heap size k</b><span>k smallest / k closest</span>
+<b>Heap of fronts</b><span>k-way merge (lists, feeds)</span>
+<b>Two heaps</b><span>running median</span>
+<b>Simulation</b><span>repeatedly process the max/min (stones, tasks, Dijkstra)</span>
+<b>Quickselect</b><span>single k-th in O(n) average</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

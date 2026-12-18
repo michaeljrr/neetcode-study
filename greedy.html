@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greedy · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="greedy">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Greedy</h1>
+<p class="lead">A greedy algorithm makes the locally best choice at each step and never reconsiders. When it works it is the simplest and fastest solution, usually O(n) or O(n log n). The hard part is <b>knowing</b> it works: you need an argument that the greedy choice is never worse than any alternative.</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The big idea</h2>
+<p>DP considers every choice and keeps the best. Greedy commits to one choice per step. That's only correct when the problem has the <b>greedy-choice property</b>: some optimal solution agrees with the greedy choice, so committing loses nothing.</p>
+
+<h3 class="toc-item">How to convince yourself (and an interviewer)</h3>
+<ul>
+<li><b>Exchange argument</b>: take any optimal solution that differs from greedy at the first step. Swap in the greedy choice and show the result is still valid and no worse. Then by induction greedy is optimal. (Intervals: "keeping the interval that ends earliest leaves the most room for the rest.")</li>
+<li><b>"Stays ahead"</b>: show that after every step, greedy's partial solution is at least as good as any other's (Jump Game: greedy's furthest reach is always the maximum possible).</li>
+<li><b>Invariant / potential</b>: track a quantity that proves the answer (Gas Station: a running tank that goes negative rules out every start up to that point).</li>
+</ul>
+<div class="callout warn"><span class="label">Always try to break it</span>Before committing to greedy, spend 30 seconds hunting for a counter-example on a small input. Coin Change with [1, 3, 4] and amount 6 breaks "biggest coin first", so it needs DP. If you can't break it, and the exchange argument works, go greedy.</div>
+
+<h2>Common greedy shapes</h2>
+<div class="table-wrap"><table>
+<tr><th>Shape</th><th>Greedy rule</th><th>Problems</th></tr>
+<tr><td>Best subarray</td><td>drop a prefix as soon as it hurts (Kadane)</td><td>Maximum Subarray</td></tr>
+<tr><td>Reachability</td><td>track the furthest point reachable so far</td><td>Jump Game I/II</td></tr>
+<tr><td>Circular feasibility</td><td>a deficit eliminates every start up to here</td><td>Gas Station</td></tr>
+<tr><td>Consume smallest first</td><td>the smallest remaining item must start a group</td><td>Hand of Straights</td></tr>
+<tr><td>Filter safe items</td><td>discard anything that would overshoot the target</td><td>Merge Triplets</td></tr>
+<tr><td>Extend to last occurrence</td><td>a part must reach the last copy of every letter in it</td><td>Partition Labels</td></tr>
+<tr><td>Range of possibilities</td><td>track [min, max] of a quantity instead of branching</td><td>Valid Parenthesis String</td></tr>
+<tr><td>Earliest finish first</td><td>sort intervals by end</td><td>Non-overlapping Intervals (see Intervals)</td></tr>
+</table></div>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="maximum-subarray">
+<p><b>Task.</b> Largest sum of a non-empty contiguous subarray.</p>
+<details class="hint"><summary>Hint</summary><p>If the running sum of the current subarray becomes negative, it can only hurt anything after it, so start fresh.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Kadane's algorithm</b>: <code>cur</code> = best sum of a subarray ending at the current index = max(x, cur + x), i.e. extend or restart. Keep the overall best. It's also a 1-D DP ("best ending at i") squeezed into one variable.</p>
+<pre><code class="py sol">
+class Solution:
+    def maxSubArray(self, nums: list[int]) -> int:
+        best = cur = nums[0]
+        for x in nums[1:]:
+            cur = max(x, cur + x)
+            best = max(best, cur)
+        return best
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+<p>Start from nums[0] (not 0) so an all-negative array returns its largest element. Follow-up: divide and conquer (best crossing the middle), O(n log n).</p>
+</details>
+<p class="small"><b>Takeaway:</b> Kadane: a negative running prefix is never worth keeping. Learn it by heart; it reappears in many disguises.</p>
+</section>
+
+<section class="prob" data-id="jump-game">
+<p><b>Task.</b> <code>nums[i]</code> is the maximum jump length from index i. Can you reach the last index from index 0?</p>
+<details class="hint"><summary>Hint</summary><p>Track the furthest index reachable so far. If you ever stand beyond it, you're stuck.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Scan left to right. If i &gt; reach, index i can't be reached, so fail. Otherwise update <code>reach = max(reach, i + nums[i])</code>. Every index up to reach is reachable (you can always jump shorter), so one number captures everything.</p>
+<pre><code class="py sol">
+class Solution:
+    def canJump(self, nums: list[int]) -> bool:
+        reach = 0
+        for i, x in enumerate(nums):
+            if i &gt; reach:
+                return False
+            reach = max(reach, i + x)
+        return True
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+<p>Equivalent backwards version: keep <code>goal</code> = leftmost index known to reach the end; moving left, if <code>i + nums[i] ≥ goal</code>, set goal = i. The answer is goal == 0.</p>
+</details>
+<p class="small"><b>Takeaway:</b> When "reachable" forms a prefix, one number (the furthest reach) replaces a whole DP array.</p>
+</section>
+
+<section class="prob" data-id="jump-game-ii">
+<p><b>Task.</b> Same jumps; the end is guaranteed reachable. What is the minimum number of jumps?</p>
+<details class="hint"><summary>Hint</summary><p>Think of BFS levels: level k = the indices reachable with exactly k jumps. Each level is a contiguous range.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Implicit BFS without a queue. The current level is the range [start, end]. While scanning it, track the furthest index the next jump can reach; that becomes the next level's end. Each time you finish a level, add one jump.</p>
+<pre><code class="py sol">
+class Solution:
+    def jump(self, nums: list[int]) -> int:
+        jumps = 0
+        cur_end = 0            # end of the range reachable with `jumps` jumps
+        furthest = 0
+        for i in range(len(nums) - 1):
+            furthest = max(furthest, i + nums[i])
+            if i == cur_end:   # finished this level: we must jump
+                jumps += 1
+                cur_end = furthest
+        return jumps
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+<p>The loop stops at n − 2: once the last index is inside the current range, no further jump is needed.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Fewest steps where every level is a contiguous range → BFS levels as two pointers.</p>
+</section>
+
+<section class="prob" data-id="gas-station">
+<p><b>Task.</b> Stations in a circle: <code>gas[i]</code> fuel available, <code>cost[i]</code> to drive to the next station. Return the starting station that completes the loop (the answer is unique), or −1.</p>
+<details class="hint"><summary>Hint 1</summary><p>If total gas &lt; total cost, it's impossible. Otherwise a solution exists.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>If you start at s and run out before reaching j, then no station between s and j can be the start either. Restart at j + 1.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Why restarting is safe</b>: starting at s, the tank was ≥ 0 when you arrived at every station k between s and j. Starting at k instead means arriving with 0 instead of ≥ 0, which is no better, so you'd also fail by j. Every start in [s, j] is ruled out at once.</p>
+<p><b>Why the final candidate works</b>: if total gas ≥ total cost, the deficits before the candidate are covered by the surplus from the candidate to the end.</p>
+<pre><code class="py sol">
+class Solution:
+    def canCompleteCircuit(self, gas: list[int], cost: list[int]) -> int:
+        if sum(gas) &lt; sum(cost):
+            return -1
+        tank = start = 0
+        for i in range(len(gas)):
+            tank += gas[i] - cost[i]
+            if tank &lt; 0:
+                start = i + 1
+                tank = 0
+        return start
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> One failure eliminates a whole range of candidates, so a single pass is enough. Combine it with a global feasibility check.</p>
+</section>
+
+<section class="prob" data-id="hand-of-straights">
+<p><b>Task.</b> Can the cards be split into groups of <code>groupSize</code> consecutive values?</p>
+<details class="hint"><summary>Hint</summary><p>The smallest remaining card has no smaller neighbour, so it must start a group. Build that group, then repeat.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Count the cards. Process values in sorted order: if value v still has count c &gt; 0, then c groups must start at v (nothing smaller is left to absorb them), so remove c copies of each of v, v+1, …, v+size−1. If any of those counts would go negative, it's impossible.</p>
+<pre><code class="py sol">
+from collections import Counter
+
+class Solution:
+    def isNStraightHand(self, hand: list[int], groupSize: int) -> bool:
+        if len(hand) % groupSize:
+            return False
+        count = Counter(hand)
+        for v in sorted(count):
+            c = count[v]
+            if c == 0:
+                continue
+            for w in range(v, v + groupSize):
+                if count[w] &lt; c:
+                    return False
+                count[w] -= c
+        return True
+</code></pre>
+<p class="cx"><b>Time</b> O(n log n) · <b>Space</b> O(n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> The extreme element (smallest) has only one possible role. Fix it first, then repeat.</p>
+</section>
+
+<section class="prob" data-id="merge-triplets-to-form-target-triplet">
+<p><b>Task.</b> Merging two triplets takes the element-wise max. Can some merges produce exactly <code>target</code>?</p>
+<details class="hint"><summary>Hint</summary><p>A triplet with any value larger than the target in that position can never be used (max never decreases). Merge all the others.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Discard every triplet that exceeds the target anywhere. Merging all the remaining ones is harmless (they can't overshoot), so the target is reachable iff, for each position, some safe triplet matches the target there.</p>
+<pre><code class="py sol">
+class Solution:
+    def mergeTriplets(self, triplets: list[list[int]], target: list[int]) -> bool:
+        found = set()
+        for t in triplets:
+            if t[0] &gt; target[0] or t[1] &gt; target[1] or t[2] &gt; target[2]:
+                continue
+            for i in range(3):
+                if t[i] == target[i]:
+                    found.add(i)
+        return len(found) == 3
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+</details>
+<p class="small"><b>Takeaway:</b> With a monotone operation (max), filter out what would overshoot; everything else is safe to combine.</p>
+</section>
+
+<section class="prob" data-id="partition-labels">
+<p><b>Task.</b> Split a string into as many parts as possible so that each letter appears in at most one part. Return the part sizes.</p>
+<details class="hint"><summary>Hint</summary><p>Record each letter's last occurrence. The current part must extend at least to the last occurrence of every letter it contains.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Scan, keeping <code>end</code> = the furthest last-occurrence of any letter seen in the current part. When <code>i == end</code>, every letter in the part is fully contained, so cut here. Cutting as early as possible maximises the number of parts.</p>
+<pre><code class="py sol">
+class Solution:
+    def partitionLabels(self, s: str) -> list[int]:
+        last = {c: i for i, c in enumerate(s)}
+        res = []
+        start = end = 0
+        for i, c in enumerate(s):
+            end = max(end, last[c])
+            if i == end:
+                res.append(end - start + 1)
+                start = i + 1
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(26)</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Each item in one group" → precompute last occurrences, extend the boundary, cut when you reach it. (The same as merging intervals [first, last] per letter.)</p>
+</section>
+
+<section class="prob" data-id="valid-parenthesis-string">
+<p><b>Task.</b> A string of '(', ')' and '*', where '*' can be '(', ')' or empty. Can it be valid?</p>
+<details class="hint"><summary>Hint</summary><p>Instead of branching on each '*', track the range [lo, hi] of possible open-bracket counts.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><code>lo</code> = fewest unmatched '(' possible, <code>hi</code> = most possible. '(' → both +1. ')' → both −1. '*' → lo −1 (treat it as ')'), hi +1 (treat it as '('). If hi &lt; 0, too many ')' even in the best case, so fail. Clamp lo at 0 (a negative count isn't a valid choice). At the end it's valid iff lo == 0, i.e. some choice closes everything.</p>
+<pre><code class="py sol">
+class Solution:
+    def checkValidString(self, s: str) -> bool:
+        lo = hi = 0
+        for c in s:
+            if c == '(':
+                lo += 1; hi += 1
+            elif c == ')':
+                lo -= 1; hi -= 1
+            else:
+                lo -= 1; hi += 1
+            if hi &lt; 0:
+                return False
+            lo = max(lo, 0)
+        return lo == 0
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(1)</p>
+<p>A DP over (index, open count) also works in O(n²), as do two stacks of indices (for '(' and '*').</p>
+</details>
+<p class="small"><b>Takeaway:</b> If the reachable states form an interval, track its two ends instead of branching.</p>
+</section>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Prove it</b><span>exchange argument / stays ahead / invariant; try to break it first</span>
+<b>Kadane</b><span>restart when the running sum goes negative</span>
+<b>Reach</b><span>furthest index; BFS levels for the minimum number of jumps</span>
+<b>Elimination</b><span>Gas Station: a deficit rules out all starts so far</span>
+<b>Extremes first</b><span>the smallest card must start a group</span>
+<b>Ranges</b><span>track [lo, hi] instead of branching</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

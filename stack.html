@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack · NeetCode 150</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("nc.theme"));if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+</head>
+<body data-page="stack">
+<main><div class="page-grid"><nav class="toc"></nav><article class="content">
+
+<h1>Stack</h1>
+<p class="lead">Last in, first out. Use a stack when the most recent unfinished thing is the one that must be resolved next: matching brackets, evaluating expressions, undo. Its most powerful form is the <b>monotonic stack</b>, which finds the "next greater / smaller element" for every position in O(n).</p>
+<div class="meta-row" data-progress></div>
+
+<h2>The big idea</h2>
+<p>A stack is a pile of things waiting to be resolved. Each new item either <b>resolves</b> some of the items on top (pop them) or <b>waits</b> (push it). Because only the top is ever touched, push/pop/peek are O(1). In Python, use a list: <code>append</code>, <code>pop</code>, <code>[-1]</code>.</p>
+<p>Ask: <i>"When I see a new element, is it the most recent unresolved elements that it affects?"</i> If yes, use a stack.</p>
+<ul>
+<li>A closing bracket matches the <b>most recent</b> unmatched opening bracket.</li>
+<li>An operator in Reverse Polish Notation applies to the <b>two most recent</b> operands.</li>
+<li>A warmer day resolves the <b>most recent</b> cooler days still waiting for one.</li>
+</ul>
+
+<h2>The monotonic stack</h2>
+<p>Problem shape: for every index i, find the <b>next index j &gt; i with a greater value</b> (or smaller, or the previous one). Brute force scans right from each i: O(n²).</p>
+<p><b>Insight</b>: keep a stack of indices still <i>waiting</i> for their next greater element. Their values are <b>decreasing</b> from bottom to top: if a later value were larger, it would have resolved the earlier ones. When a new value x arrives, it is the answer for every waiting index with a smaller value, and those are exactly the ones on top. Pop them all, record x as their answer, then push x.</p>
+<pre><code class="py">
+def next_greater(a):
+    res = [-1] * len(a)
+    stack = []                       # indices; a[stack] is decreasing bottom -> top
+    for i, x in enumerate(a):
+        while stack and a[stack[-1]] &lt; x:
+            res[stack.pop()] = x     # x is the next greater for that index
+        stack.append(i)
+    return res                       # whatever is left in the stack has no next greater
+</code></pre>
+<p><b>Why O(n)</b>: every index is pushed once and popped at most once, so 2n stack operations in total, whatever the nesting looks like.</p>
+<div class="table-wrap"><table>
+<tr><th>You want, for each element…</th><th>Stack order (bottom → top)</th><th>Pop while…</th></tr>
+<tr><td>next <b>greater</b></td><td>decreasing</td><td><code>a[top] &lt; x</code></td></tr>
+<tr><td>next <b>smaller</b></td><td>increasing</td><td><code>a[top] &gt; x</code></td></tr>
+<tr><td>previous greater / smaller</td><td>same stack: after the pops, the remaining top <i>is</i> the previous one</td><td>—</td></tr>
+</table></div>
+<p>A single pass can give both: when you pop index j because of x, x is j's <b>next</b> smaller (or greater), and the element below j in the stack is j's <b>previous</b> one. Largest Rectangle in Histogram uses exactly this.</p>
+
+<h2>When to use it</h2>
+<ul>
+<li><span class="signal">valid parentheses</span> <span class="signal">nested</span> <span class="signal">matching pairs</span></li>
+<li><span class="signal">evaluate expression</span> <span class="signal">postfix / RPN</span> <span class="signal">calculator</span></li>
+<li><span class="signal">next greater / warmer / larger</span> <span class="signal">how many days until</span> → monotonic stack</li>
+<li><span class="signal">largest rectangle</span> <span class="signal">how far can a bar extend</span> → previous/next smaller</li>
+<li><span class="signal">simplify path</span> <span class="signal">undo</span> <span class="signal">backspace</span></li>
+<li>an O(1) "get min" on a structure that also pushes and pops → stack of pairs</li>
+</ul>
+
+<h2>Problems</h2>
+
+<section class="prob" data-id="valid-parentheses">
+<p><b>Task.</b> Given a string of <code>()[]{}</code>, is every bracket closed by the same type in the correct order?</p>
+<details class="hint"><summary>Hint</summary><p>A closing bracket must match the most recent unmatched opening bracket.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Push openers. On a closer, the top of the stack must be its matching opener; pop it. Otherwise (wrong type, or empty stack) the string is invalid. At the end the stack must be empty, or some opener was never closed.</p>
+<pre><code class="py sol">
+class Solution:
+    def isValid(self, s: str) -> bool:
+        match = {')': '(', ']': '[', '}': '{'}
+        stack = []
+        for c in s:
+            if c in match:
+                if not stack or stack[-1] != match[c]:
+                    return False
+                stack.pop()
+            else:
+                stack.append(c)
+        return not stack
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n)</p>
+<p>With a single bracket type, a counter would be enough. With several types the order matters, so you need a stack.</p>
+</details>
+<p class="small"><b>Takeaway:</b> Nested matching means a stack. Check both failure cases: a mismatch or empty stack, and leftovers at the end.</p>
+</section>
+
+<section class="prob" data-id="min-stack">
+<p><b>Task.</b> Design a stack with <code>push</code>, <code>pop</code>, <code>top</code> and <code>getMin</code>, all in O(1).</p>
+<details class="hint"><summary>Hint</summary><p>The minimum depends only on what's below each element. Store, with each element, the minimum of the stack at the time it was pushed.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>A single "current min" variable breaks on pop: if you pop the min, what's the new one? The fix is to remember the min <b>at every level</b>. Push <code>(x, min(x, previous min))</code>. The top's stored min is always the min of the whole stack, and popping automatically restores the previous one.</p>
+<pre><code class="py sol">
+class MinStack:
+    def __init__(self):
+        self.stack = []                     # (value, min of stack up to here)
+
+    def push(self, val: int) -> None:
+        cur_min = min(val, self.stack[-1][1]) if self.stack else val
+        self.stack.append((val, cur_min))
+
+    def pop(self) -> None:
+        self.stack.pop()
+
+    def top(self) -> int:
+        return self.stack[-1][0]
+
+    def getMin(self) -> int:
+        return self.stack[-1][1]
+</code></pre>
+<p class="cx"><b>Time</b> O(1) each · <b>Space</b> O(n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> To answer aggregate queries on a stack in O(1), store the aggregate with each element. The stack's LIFO order keeps it valid.</p>
+</section>
+
+<section class="prob" data-id="evaluate-reverse-polish-notation">
+<p><b>Task.</b> Evaluate an expression in Reverse Polish (postfix) notation, e.g. <code>["2","1","+","3","*"]</code> = (2+1)×3 = 9. Division truncates toward zero.</p>
+<details class="hint"><summary>Hint</summary><p>Numbers wait on a stack. An operator uses the two most recent numbers.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>Push numbers. On an operator, pop <code>b</code> (top), then <code>a</code>, compute <code>a op b</code> and push the result. <b>Order matters</b> for − and ÷: the first number popped is the <i>right</i> operand.</p>
+<p><b>Python trap</b>: <code>//</code> floors (−7 // 2 = −4), but the problem wants truncation toward zero (−3). Use <code>int(a / b)</code>.</p>
+<pre><code class="py sol">
+class Solution:
+    def evalRPN(self, tokens: list[str]) -> int:
+        stack = []
+        for t in tokens:
+            if t in ('+', '-', '*', '/'):
+                b, a = stack.pop(), stack.pop()
+                if t == '+': stack.append(a + b)
+                elif t == '-': stack.append(a - b)
+                elif t == '*': stack.append(a * b)
+                else: stack.append(int(a / b))
+            else:
+                stack.append(int(t))
+        return stack[0]
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Postfix evaluation is a stack of operands. Watch operand order and how your language does integer division.</p>
+</section>
+
+<section class="prob" data-id="generate-parentheses">
+<p><b>Task.</b> Generate all well-formed strings of <code>n</code> pairs of parentheses.</p>
+<details class="hint"><summary>Hint 1</summary><p>Build the string one character at a time. When can you add "("? When can you add ")"?</p></details>
+<details class="hint"><summary>Hint 2</summary><p>Add "(" if open &lt; n. Add ")" if close &lt; open.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>This is really a <a href="backtracking.html">backtracking</a> problem (NeetCode lists it under Stack because the path behaves like one). Generating all 2²ⁿ strings and filtering is wasteful. Instead, only make choices that keep the prefix valid:</p>
+<ul>
+<li>"(" is allowed while <code>open &lt; n</code>.</li>
+<li>")" is allowed while <code>close &lt; open</code> (there's an unmatched "(" to close).</li>
+</ul>
+<p>Every complete string built this way is valid, and every valid string can be built this way, so no work is wasted.</p>
+<pre><code class="py sol">
+class Solution:
+    def generateParenthesis(self, n: int) -> list[str]:
+        res, path = [], []
+        def backtrack(open_, close):
+            if len(path) == 2 * n:
+                res.append("".join(path))
+                return
+            if open_ &lt; n:
+                path.append('(')
+                backtrack(open_ + 1, close)
+                path.pop()
+            if close &lt; open_:
+                path.append(')')
+                backtrack(open_, close + 1)
+                path.pop()
+        backtrack(0, 0)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(4ⁿ/√n): the n-th Catalan number of results, each of length 2n · <b>Space</b> O(n) recursion</p>
+</details>
+<p class="small"><b>Takeaway:</b> Prune during generation by only making choices that keep the partial answer valid. That rule is the heart of backtracking.</p>
+</section>
+
+<section class="prob" data-id="daily-temperatures">
+<p><b>Task.</b> For each day, how many days until a warmer temperature? 0 if there is none.</p>
+<details class="hint"><summary>Hint</summary><p>This is "next greater element", returning the distance. Days still waiting for a warmer day form a stack.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>The monotonic stack from the top of the page. The stack holds indices of days still waiting, with decreasing temperatures. Today resolves every waiting day that is colder.</p>
+<table class="trace"><tr><th>i</th><th>temp</th><th>pops (answer)</th><th>stack after (temps)</th></tr>
+<tr><td>0</td><td>73</td><td>—</td><td>73</td></tr>
+<tr><td>1</td><td>74</td><td>day0 → 1</td><td>74</td></tr>
+<tr><td>2</td><td>75</td><td>day1 → 1</td><td>75</td></tr>
+<tr><td>3</td><td>71</td><td>—</td><td>75 71</td></tr>
+<tr><td>4</td><td>69</td><td>—</td><td>75 71 69</td></tr>
+<tr><td>5</td><td>72</td><td>day4 → 1, day3 → 2</td><td>75 72</td></tr>
+<tr><td>6</td><td>76</td><td>day5 → 1, day2 → 4</td><td>76</td></tr></table>
+<pre><code class="py sol">
+class Solution:
+    def dailyTemperatures(self, temperatures: list[int]) -> list[int]:
+        res = [0] * len(temperatures)
+        stack = []                         # indices of days waiting for a warmer day
+        for i, t in enumerate(temperatures):
+            while stack and temperatures[stack[-1]] &lt; t:
+                j = stack.pop()
+                res[j] = i - j
+            stack.append(i)
+        return res
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> "How long until something bigger" means a monotonic decreasing stack of indices that are still waiting.</p>
+</section>
+
+<section class="prob" data-id="car-fleet">
+<p><b>Task.</b> Cars on a one-lane road head to <code>target</code>. A car that catches up with a slower car ahead can't pass, so it joins it as one fleet. How many fleets arrive?</p>
+<details class="hint"><summary>Hint 1</summary><p>Sort the cars by position, closest to the target first. Compute each car's arrival time if it were alone.</p></details>
+<details class="hint"><summary>Hint 2</summary><p>A car that would arrive no later than the fleet ahead of it catches up and merges. Otherwise it forms a new fleet.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p>A car's solo arrival time is <code>(target − pos) / speed</code>. Process cars from <b>closest to the target</b> backwards. The car directly ahead (or the fleet it belongs to) arrives at time T. If this car's time is ≤ T, it catches up before or at the target and becomes part of that fleet, moving at the fleet's pace. If it's > T, it never catches up and starts a new fleet whose time is its own.</p>
+<p>The stack holds the arrival times of fleets. You only ever compare with the top, so a single "last fleet time" variable would also do.</p>
+<pre><code class="py sol">
+class Solution:
+    def carFleet(self, target: int, position: list[int], speed: list[int]) -> int:
+        cars = sorted(zip(position, speed), reverse=True)   # closest to target first
+        stack = []                                          # arrival times of fleets
+        for pos, spd in cars:
+            t = (target - pos) / spd
+            if not stack or t &gt; stack[-1]:
+                stack.append(t)        # can't catch the fleet ahead: new fleet
+            # else: joins the fleet ahead (adopts its slower arrival time)
+        return len(stack)
+</code></pre>
+<p class="cx"><b>Time</b> O(n log n) for the sort · <b>Space</b> O(n)</p>
+</details>
+<p class="small"><b>Takeaway:</b> Simplify the physics into a single number per item (arrival time). Sorting by position turns the merging into a one-pass comparison with the last group.</p>
+</section>
+
+<section class="prob" data-id="largest-rectangle-in-histogram">
+<p><b>Task.</b> Bars of width 1 with given heights. Find the area of the largest rectangle that fits inside the histogram.</p>
+<details class="hint"><summary>Hint 1</summary><p>The best rectangle is limited by its shortest bar. For each bar, assume it is that shortest bar: how far can the rectangle extend left and right?</p></details>
+<details class="hint"><summary>Hint 2</summary><p>It extends until the first shorter bar on each side, i.e. the previous smaller and next smaller elements, which a monotonic increasing stack finds.</p></details>
+<details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p><b>Reframe</b>: the optimal rectangle has some bar i as its shortest bar, with height h[i]. Its width spans from just after the <b>previous smaller</b> bar to just before the <b>next smaller</b> bar. Try every bar as "the shortest" and take the best: n candidates.</p>
+<p><b>Monotonic increasing stack</b> finds both boundaries in one pass. When bar i is shorter than the top j, then i is j's <b>next smaller</b>, and the element below j in the stack is j's <b>previous smaller</b> (everything between them was taller and already popped). So when j is popped, width = <code>i − stack_top_after_pop − 1</code>, or <code>i</code> if the stack is now empty (j extends to the start).</p>
+<p>Add a sentinel height 0 at the end so every remaining bar gets popped and measured.</p>
+<pre><code class="py sol">
+class Solution:
+    def largestRectangleArea(self, heights: list[int]) -> int:
+        stack = []                          # indices; heights increasing bottom -> top
+        best = 0
+        for i, h in enumerate(heights + [0]):    # sentinel 0 flushes the stack
+            while stack and heights[stack[-1]] &gt; h:
+                height = heights[stack.pop()]
+                left = stack[-1] if stack else -1  # previous smaller index
+                best = max(best, height * (i - left - 1))
+            stack.append(i)
+        return best
+</code></pre>
+<p class="cx"><b>Time</b> O(n) · <b>Space</b> O(n)</p>
+<p><b>Check with [2,1,5,6,2,3]</b>: at i = 4 (h = 2), pop 6 (width 1, area 6), pop 5 (left = index 1, width 4−1−1 = 2, area 10). The answer is 10.</p>
+<p><b>Related</b>: Maximal Rectangle (LC 85) runs this on every row of a binary matrix, using column heights.</p>
+</details>
+<p class="small"><b>Takeaway:</b> "Each element as the limiting one, how far does it reach?" means previous/next smaller via one monotonic stack. Popping is the moment you know both boundaries.</p>
+</section>
+
+<h2>Common mistakes</h2>
+<ul>
+<li>Storing values instead of <b>indices</b> in a monotonic stack. You usually need positions to compute distances and widths.</li>
+<li>Getting the pop condition wrong (&lt; vs ≤). Decide what should happen with equal values. In Daily Temperatures an equal temperature is not warmer, so pop only on strictly less.</li>
+<li>Forgetting to handle what remains in the stack at the end (use a sentinel, or a final loop).</li>
+<li>RPN: popping operands in the wrong order, or using <code>//</code> for division.</li>
+</ul>
+
+<h2>Recap</h2>
+<div class="kv">
+<b>Plain stack</b><span>matching, expression evaluation, "most recent unresolved"</span>
+<b>Stack of pairs</b><span>O(1) aggregate (min/max) of the whole stack</span>
+<b>Monotonic stack</b><span>next/previous greater or smaller in O(n), since each index is pushed and popped once</span>
+<b>Pop moment</b><span>you know the popped element's next (current i) and previous (new top) boundary</span>
+</div>
+
+</article></div></main>
+<script src="assets/js/data/problems.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>
