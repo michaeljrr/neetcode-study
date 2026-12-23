@@ -37,6 +37,7 @@ for i in range(1, m + 1):
         else:
             dp[i][j] = g(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])   # drop/replace
 </code></pre>
+<div class="anim" id="anim-lcs" data-anim="lcs"></div>
 <p>Draw the grid with s down the side and t across the top. Each cell depends on its <b>up, left and up-left</b> neighbours, so filling row by row, left to right, always works.</p>
 
 <h3 class="toc-item">Space optimisation for 2-D tables</h3>
@@ -52,6 +53,7 @@ for i in range(1, m + 1):
 <details class="hint"><summary>Hint</summary><p>You reach cell (r, c) from (r−1, c) or (r, c−1).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>dp[r][c] = dp[r−1][c] + dp[r][c−1], with the first row and column all 1. Only the previous row is needed, so use one array updated in place: <code>row[c] += row[c−1]</code> (row[c] still holds the value from above).</p>
+<div class="anim" id="anim-grid-paths" data-anim="grid-paths"></div>
 <pre><code class="py sol">
 class Solution:
     def uniquePaths(self, m: int, n: int) -> int:
@@ -71,6 +73,7 @@ class Solution:
 <p><b>Task.</b> Length of the longest subsequence common to two strings.</p>
 <details class="hint"><summary>Hint</summary><p>Look at the last characters. If they match, they can both be in the LCS. If not, one of them is not in it, so drop it.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-lcs">Longest Common Subsequence: match or drop a letter</a> (animation above)</p>
 <p><b>State</b>: dp[i][j] = LCS of <code>a[:i]</code> and <code>b[:j]</code>. <b>Recurrence</b>:</p>
 <ul>
 <li>if <code>a[i−1] == b[j−1]</code>: <code>dp[i][j] = 1 + dp[i−1][j−1]</code> (using the match is never worse)</li>
@@ -106,6 +109,7 @@ class Solution:
 <li><code>sold</code>: you sold today: <code>hold + p</code>.</li>
 <li><code>rest</code>: no share and not selling today: <code>max(rest, sold)</code> (yesterday's sale is over).</li>
 </ul>
+<div class="anim" id="anim-stock-states" data-anim="stock-states"></div>
 <p>Update all three from <b>yesterday's</b> values at once (tuple assignment). The answer is max(sold, rest).</p>
 <pre><code class="py sol">
 class Solution:
@@ -136,6 +140,7 @@ class Solution:
                 dp[a] += dp[a - coin]
         return dp[amount]
 </code></pre>
+<div class="anim" id="anim-coin-ways" data-anim="coin-ways"></div>
 <p class="cx"><b>Time</b> O(coins × amount) · <b>Space</b> O(amount)</p>
 <div class="callout"><span class="label">Loop order decides what you count</span>coins outside → <b>combinations</b> (this problem). Amount outside, coins inside → <b>permutations</b> (Combination Sum IV, LC 377).</div>
 </details>
@@ -148,6 +153,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>Maths: the plus-set P satisfies P − (total − P) = target, so P = (total + target) / 2. Count subsets with that sum.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Direct DP</b>: <code>ways(i, s) = ways(i+1, s + nums[i]) + ways(i+1, s − nums[i])</code>, which is a straightforward memo over (index, sum).</p>
+<div class="anim" id="anim-target-sum" data-anim="target-sum"></div>
 <p><b>Reduction to subset count</b>: if P is the sum of the numbers given +, then <code>P − (total − P) = target</code>, so <code>P = (total + target) / 2</code>. That must be a non-negative integer, or the answer is 0. Then count the subsets summing to P with the 0/1 knapsack (inner loop going down).</p>
 <pre><code class="py sol">
 class Solution:
@@ -173,6 +179,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>State (i, j): the first i characters of s1 and j of s2 have been used, matching s3[:i+j]. The next character of s3 must come from s1[i] or s2[j].</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Greedy fails when both strings offer the same next character: you don't know which to take. DP tries both. <b>State</b>: dp[i][j] = can <code>s1[:i]</code> and <code>s2[:j]</code> interleave to <code>s3[:i+j]</code>? It's true if (dp[i−1][j] and s1[i−1] == s3[i+j−1]) or (dp[i][j−1] and s2[j−1] == s3[i+j−1]).</p>
+<div class="anim" id="anim-interleave" data-anim="interleave"></div>
 <pre><code class="py sol">
 class Solution:
     def isInterleave(self, s1: str, s2: str, s3: str) -> bool:
@@ -199,6 +206,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>"Strictly increasing" means a path can never revisit a cell, so the moves form a DAG. Memoise the longest path starting at each cell.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><code>dfs(r, c)</code> = 1 + max of dfs over neighbours with larger values. No visited set is needed: values strictly increase along a path, so no cycles are possible. Each cell is computed once (memo), so the total is O(R·C).</p>
+<div class="anim" id="anim-increasing-path" data-anim="increasing-path"></div>
 <pre><code class="py sol">
 from functools import cache
 
@@ -225,6 +233,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>dp[i][j] = number of ways s[i:] contains t[j:]. At s[i], you either use it to match t[j] (if equal) or skip it.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>State</b> (suffixes): dp[i][j] = number of ways <code>s[i:]</code> forms <code>t[j:]</code>. Skipping s[i] always counts: <code>dp[i+1][j]</code>. If <code>s[i] == t[j]</code>, also add matching it: <code>dp[i+1][j+1]</code>. <b>Base</b>: j == len(t) → 1 (t is fully matched); i == len(s) with j &lt; len(t) → 0.</p>
+<div class="anim" id="anim-distinct-subseq" data-anim="distinct-subseq"></div>
 <pre><code class="py sol">
 class Solution:
     def numDistinct(self, s: str, t: str) -> int:
@@ -254,6 +263,7 @@ class Solution:
 <li><b>delete</b> a[i−1]: dp[i−1][j]</li>
 <li><b>insert</b> b[j−1] at the end of a: dp[i][j−1]</li>
 </ul>
+<div class="anim" id="anim-edit-distance" data-anim="edit-distance"></div>
 <p><b>Base</b>: dp[i][0] = i (delete everything), dp[0][j] = j (insert everything).</p>
 <pre><code class="py sol">
 class Solution:
@@ -292,6 +302,7 @@ class Solution:
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Pad with 1s: <code>a = [1] + nums + [1]</code>. <b>State</b>: dp[l][r] = max coins from bursting every balloon <b>strictly between</b> l and r (l and r stay). <b>Pick the last one</b>, k, in (l, r): when it bursts, everything else between l and r is gone, so it earns <code>a[l]·a[k]·a[r]</code>. Before that, (l, k) and (k, r) were cleared independently:</p>
 <div class="formula">dp[l][r] = max over l &lt; k &lt; r of  dp[l][k] + a[l]·a[k]·a[r] + dp[k][r]</div>
+<div class="anim" id="anim-burst" data-anim="burst"></div>
 <p>Fill by increasing interval length so smaller intervals are ready first.</p>
 <pre><code class="py sol">
 class Solution:
@@ -325,6 +336,7 @@ class Solution:
 <li>Otherwise: first and dp(i+1, j+1).</li>
 <li>Base: the pattern is used up → match iff s is used up too.</li>
 </ul>
+<div class="anim" id="anim-regex" data-anim="regex"></div>
 <pre><code class="py sol">
 from functools import cache
 
@@ -369,5 +381,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/dp.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

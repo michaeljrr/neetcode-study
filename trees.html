@@ -30,6 +30,7 @@
 <li><b>Assume</b> <code>f(node.left)</code> and <code>f(node.right)</code> already return correct answers. Don't trace into them.</li>
 <li><b>Combine</b> them with <code>node.val</code> to get the answer for <code>node</code>.</li>
 </ol>
+<div class="anim" id="anim-tree-depth" data-anim="tree-depth"></div>
 <pre><code class="py">
 def max_depth(node):
     if not node:                     # base case: empty tree has depth 0
@@ -45,15 +46,18 @@ def max_depth(node):
 <tr><td><b>Post-order</b></td><td>after children</td><td>combining children's results <b>up</b>: height, diameter, balance, path sums</td></tr>
 <tr><td><b>Level-order (BFS)</b></td><td>level by level, with a queue</td><td>anything "per level": averages, right view, zig-zag, minimum depth</td></tr>
 </table></div>
+<div class="anim" id="anim-tree-orders" data-anim="tree-orders"></div>
 
 <h3 class="toc-item">Top-down vs bottom-up</h3>
 <ul>
 <li><b>Top-down</b> (pre-order): pass a parameter into the recursion (<code>dfs(node, max_so_far)</code>). Use it when a node's answer depends on its <b>ancestors</b> (Count Good Nodes, Validate BST bounds).</li>
 <li><b>Bottom-up</b> (post-order): return a value from the recursion. Use it when a node's answer depends on its <b>descendants</b> (height, diameter, balanced).</li>
 </ul>
+<div class="anim" id="anim-tree-topdown" data-anim="tree-topdown"></div>
 
 <h3 class="toc-item">The "return one thing, record another" pattern</h3>
 <p>Several hard tree problems need two different quantities: what the <b>parent</b> needs from this subtree (e.g. the longest single downward path) and the <b>answer</b> that passes through this node (e.g. a path that bends here, using both children). Return the first; update a global best with the second. Diameter, Max Path Sum and Longest Univalue Path all work like this.</p>
+<div class="anim" id="anim-tree-diameter" data-anim="tree-diameter"></div>
 <pre><code class="py">
 best = 0
 def dfs(node):
@@ -86,6 +90,7 @@ while q:
         if node.left: q.append(node.left)
         if node.right: q.append(node.right)
 </code></pre>
+<div class="anim" id="anim-tree-bfs" data-anim="tree-bfs"></div>
 
 <h2>When to use which</h2>
 <ul>
@@ -104,6 +109,7 @@ while q:
 <details class="hint"><summary>Hint</summary><p>Swap the root's children, then invert each child's subtree. The order doesn't matter as long as every node is swapped once.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Leap of faith: "invert(node) mirrors the subtree and returns its root." Swap the children and recurse on both. Any traversal order works.</p>
+<div class="anim" id="anim-tree-invert" data-anim="tree-invert"></div>
 <pre><code class="py sol">
 class Solution:
     def invertTree(self, root: Optional[TreeNode]) -> Optional[TreeNode]:
@@ -121,6 +127,7 @@ class Solution:
 <p><b>Task.</b> Number of nodes on the longest root-to-leaf path.</p>
 <details class="hint"><summary>Hint</summary><p>Depth of a tree = 1 + the larger depth of its two subtrees.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-tree-depth">The recursive leap of faith: maximum depth</a> (animation above)</p>
 <pre><code class="py sol">
 class Solution:
     def maxDepth(self, root: Optional[TreeNode]) -> int:
@@ -138,6 +145,7 @@ class Solution:
 <p><b>Task.</b> Length (in edges) of the longest path between any two nodes. The path need not pass through the root.</p>
 <details class="hint"><summary>Hint</summary><p>Every path has a highest node, where it "bends". The longest path bending at a node = height(left) + height(right).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-tree-diameter">Return one thing, record another (Diameter)</a> (animation above)</p>
 <p>The <b>return one thing, record another</b> pattern. dfs returns the height (nodes on the longest downward path), which is what the parent extends. At each node, the longest path bending here uses <code>L + R</code> edges (L nodes down-left plus R nodes down-right equals L + R edges through this node). Record the max over all nodes.</p>
 <pre><code class="py sol">
 class Solution:
@@ -163,6 +171,7 @@ class Solution:
 <p><b>Task.</b> Is the tree height-balanced: at every node, do the left and right subtree heights differ by at most 1?</p>
 <details class="hint"><summary>Hint</summary><p>Calling height() at every node is O(n²). Compute heights bottom-up once, and return a special value (−1) as soon as an imbalance is found.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-tree-depth">The recursive leap of faith: maximum depth</a> (animation above)</p>
 <p><b>Naive</b>: <code>abs(h(L) − h(R)) ≤ 1 and balanced(L) and balanced(R)</code> recomputes heights again and again, O(n²) on skewed trees.</p>
 <p><b>Bottom-up</b>: one post-order pass returns the height, or −1 meaning "unbalanced somewhere below". The −1 propagates upward immediately.</p>
 <pre><code class="py sol">
@@ -190,6 +199,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Recurse on both trees at the same time.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Two empty trees are the same. If exactly one is empty, or the values differ, they're not. Otherwise both subtrees must match.</p>
+<div class="anim" id="anim-tree-same" data-anim="tree-same"></div>
 <pre><code class="py sol">
 class Solution:
     def isSameTree(self, p: Optional[TreeNode], q: Optional[TreeNode]) -> bool:
@@ -209,6 +219,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>At every node of root, check "is the subtree here the same tree as subRoot?" using the previous problem.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>DFS over root. At each node try <code>isSameTree(node, subRoot)</code>; otherwise look in the left or right subtree. Worst case O(m·n).</p>
+<div class="anim" id="anim-tree-subtree" data-anim="tree-subtree"></div>
 <pre><code class="py sol">
 class Solution:
     def isSubtree(self, root: Optional[TreeNode], subRoot: Optional[TreeNode]) -> bool:
@@ -235,6 +246,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Use the BST ordering. If both values are smaller than the current node, where is the LCA?</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Start at the root. If both p and q are smaller, both are in the left subtree, so the LCA is there. If both are larger, go right. Otherwise they <b>split</b> here (or one of them <i>is</i> this node), so this node is the LCA. One path down: O(h).</p>
+<div class="anim" id="anim-bst-lca" data-anim="bst-lca"></div>
 <pre><code class="py sol">
 class Solution:
     def lowestCommonAncestor(self, root: 'TreeNode', p: 'TreeNode', q: 'TreeNode') -> 'TreeNode':
@@ -257,6 +269,7 @@ class Solution:
 <p><b>Task.</b> Return the node values level by level, left to right.</p>
 <details class="hint"><summary>Hint</summary><p>BFS with a queue. Snapshot the queue length at the start of each level.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-tree-bfs">BFS: level by level with a queue</a> (animation above)</p>
 <p>At the start of a level, the queue holds <i>exactly</i> that level's nodes. Process <code>len(q)</code> nodes (pushing their children for the next level) and you've done one level.</p>
 <pre><code class="py sol">
 from collections import deque
@@ -285,6 +298,7 @@ class Solution:
 <p><b>Task.</b> Standing on the right of the tree, which values do you see, top to bottom? That's the rightmost node of each level.</p>
 <details class="hint"><summary>Hint</summary><p>Level-order BFS, keeping the last node of each level.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-tree-bfs">BFS: level by level with a queue</a> (animation above)</p>
 <p>A left node is visible when nothing lies to its right on that level, so "rightmost per level" is the right definition (not "follow right pointers"). BFS and record the last node processed in each level.</p>
 <pre><code class="py sol">
 from collections import deque
@@ -312,6 +326,7 @@ class Solution:
 <p><b>Task.</b> A node is "good" if no node on the path from the root to it has a greater value. Count the good nodes.</p>
 <details class="hint"><summary>Hint</summary><p>The answer for a node depends on its ancestors, so pass the maximum seen so far down the recursion.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-tree-topdown">Top-down: pass information to the children (Good Nodes)</a> (animation above)</p>
 <p><b>Top-down</b>: <code>dfs(node, max_so_far)</code>. The node is good if <code>node.val ≥ max_so_far</code>. Recurse with the updated max and add up the counts.</p>
 <pre><code class="py sol">
 class Solution:
@@ -335,6 +350,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>Each node has an allowed range (low, high) inherited from its ancestors. Going left tightens high; going right tightens low.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>The trap</b>: in <code>[5, 4, 6, null, null, 3, 7]</code>, the 3 is the left child of 6 (fine locally) but sits in 5's right subtree, where every value must be &gt; 5. Local checks miss this.</p>
+<div class="anim" id="anim-bst-validate" data-anim="bst-validate"></div>
 <p><b>Bounds</b>: the root may be anything (−∞, ∞). Going left, the node's value becomes the new upper bound; going right, it becomes the new lower bound.</p>
 <pre><code class="py sol">
 class Solution:
@@ -358,6 +374,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>In-order traversal visits BST values in increasing order. Stop at the k-th visit.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Iterative in-order lets you stop early: only O(h + k) nodes are touched.</p>
+<div class="anim" id="anim-bst-kth" data-anim="bst-kth"></div>
 <pre><code class="py sol">
 class Solution:
     def kthSmallest(self, root: Optional[TreeNode], k: int) -> int:
@@ -385,6 +402,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>The number of nodes left of the root in inorder is the size of the left subtree, which tells you how to split preorder too. Use a value → index map to find positions in O(1).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Pre-order is <code>[root | left subtree | right subtree]</code>; in-order is <code>[left subtree | root | right subtree]</code>. The root's position in in-order splits it into the two subtrees, and the size of the left part tells you where the left subtree ends in pre-order. Recurse.</p>
+<div class="anim" id="anim-tree-build" data-anim="tree-build"></div>
 <p>Slicing lists copies them, O(n²) overall. Instead, recurse on in-order <b>index ranges</b> and consume pre-order with a moving pointer: pre-order lists roots in exactly the order the recursion (root, then left, then right) needs them.</p>
 <pre><code class="py sol">
 class Solution:
@@ -413,6 +431,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>Return to the parent the best single downward path (a "gain"). Ignore a child whose gain is negative (use max(gain, 0)).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><code>gain(node)</code> = the best sum of a path that starts at node and goes down one side, which is what the parent can attach to. A negative child gain is better skipped, so clamp it at 0. The best path bending at node is <code>node.val + leftGain + rightGain</code>; record it globally. Return <code>node.val + max(leftGain, rightGain)</code>, because the parent can extend only one side.</p>
+<div class="anim" id="anim-tree-maxpath" data-anim="tree-maxpath"></div>
 <pre><code class="py sol">
 class Solution:
     def maxPathSum(self, root: Optional[TreeNode]) -> int:
@@ -439,6 +458,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Pre-order with an explicit marker for None makes the structure unambiguous. Deserialise by consuming tokens in the same order.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>A pre-order list of values alone is ambiguous (the same values can form many shapes). <b>Including null markers</b> fixes it: every node is followed by its full left description, then its full right description. Deserialising mirrors it: read a token; if it's "#", return None; otherwise make the node, then build its left subtree, then its right, using one shared iterator.</p>
+<div class="anim" id="anim-tree-codec" data-anim="tree-codec"></div>
 <pre><code class="py sol">
 class Codec:
     def serialize(self, root: Optional[TreeNode]) -> str:
@@ -495,5 +515,8 @@ class Codec:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/trees.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

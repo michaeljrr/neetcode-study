@@ -16,6 +16,7 @@
 
 <h2>The big idea</h2>
 <p>A stack is a pile of things waiting to be resolved. Each new item either <b>resolves</b> some of the items on top (pop them) or <b>waits</b> (push it). Because only the top is ever touched, push/pop/peek are O(1). In Python, use a list: <code>append</code>, <code>pop</code>, <code>[-1]</code>.</p>
+<div class="anim" id="anim-parens" data-anim="parens"></div>
 <p>Ask: <i>"When I see a new element, is it the most recent unresolved elements that it affects?"</i> If yes, use a stack.</p>
 <ul>
 <li>A closing bracket matches the <b>most recent</b> unmatched opening bracket.</li>
@@ -25,6 +26,7 @@
 
 <h2>The monotonic stack</h2>
 <p>Problem shape: for every index i, find the <b>next index j &gt; i with a greater value</b> (or smaller, or the previous one). Brute force scans right from each i: O(n²).</p>
+<div class="anim" id="anim-next-greater" data-anim="next-greater"></div>
 <p><b>Insight</b>: keep a stack of indices still <i>waiting</i> for their next greater element. Their values are <b>decreasing</b> from bottom to top: if a later value were larger, it would have resolved the earlier ones. When a new value x arrives, it is the answer for every waiting index with a smaller value, and those are exactly the ones on top. Pop them all, record x as their answer, then push x.</p>
 <pre><code class="py">
 def next_greater(a):
@@ -61,6 +63,7 @@ def next_greater(a):
 <p><b>Task.</b> Given a string of <code>()[]{}</code>, is every bracket closed by the same type in the correct order?</p>
 <details class="hint"><summary>Hint</summary><p>A closing bracket must match the most recent unmatched opening bracket.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-parens">Matching brackets with a stack</a> (animation above)</p>
 <p>Push openers. On a closer, the top of the stack must be its matching opener; pop it. Otherwise (wrong type, or empty stack) the string is invalid. At the end the stack must be empty, or some opener was never closed.</p>
 <pre><code class="py sol">
 class Solution:
@@ -87,6 +90,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>The minimum depends only on what's below each element. Store, with each element, the minimum of the stack at the time it was pushed.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>A single "current min" variable breaks on pop: if you pop the min, what's the new one? The fix is to remember the min <b>at every level</b>. Push <code>(x, min(x, previous min))</code>. The top's stored min is always the min of the whole stack, and popping automatically restores the previous one.</p>
+<div class="anim" id="anim-min-stack" data-anim="min-stack"></div>
 <pre><code class="py sol">
 class MinStack:
     def __init__(self):
@@ -115,6 +119,7 @@ class MinStack:
 <details class="hint"><summary>Hint</summary><p>Numbers wait on a stack. An operator uses the two most recent numbers.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Push numbers. On an operator, pop <code>b</code> (top), then <code>a</code>, compute <code>a op b</code> and push the result. <b>Order matters</b> for − and ÷: the first number popped is the <i>right</i> operand.</p>
+<div class="anim" id="anim-rpn" data-anim="rpn"></div>
 <p><b>Python trap</b>: <code>//</code> floors (−7 // 2 = −4), but the problem wants truncation toward zero (−3). Use <code>int(a / b)</code>.</p>
 <pre><code class="py sol">
 class Solution:
@@ -146,6 +151,7 @@ class Solution:
 <li>"(" is allowed while <code>open &lt; n</code>.</li>
 <li>")" is allowed while <code>close &lt; open</code> (there's an unmatched "(" to close).</li>
 </ul>
+<div class="anim" id="anim-gen-parens" data-anim="gen-parens"></div>
 <p>Every complete string built this way is valid, and every valid string can be built this way, so no work is wasted.</p>
 <pre><code class="py sol">
 class Solution:
@@ -175,6 +181,7 @@ class Solution:
 <p><b>Task.</b> For each day, how many days until a warmer temperature? 0 if there is none.</p>
 <details class="hint"><summary>Hint</summary><p>This is "next greater element", returning the distance. Days still waiting for a warmer day form a stack.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-next-greater">Monotonic stack: who is still waiting?</a> (animation above)</p>
 <p>The monotonic stack from the top of the page. The stack holds indices of days still waiting, with decreasing temperatures. Today resolves every waiting day that is colder.</p>
 <table class="trace"><tr><th>i</th><th>temp</th><th>pops (answer)</th><th>stack after (temps)</th></tr>
 <tr><td>0</td><td>73</td><td>—</td><td>73</td></tr>
@@ -207,6 +214,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>A car that would arrive no later than the fleet ahead of it catches up and merges. Otherwise it forms a new fleet.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>A car's solo arrival time is <code>(target − pos) / speed</code>. Process cars from <b>closest to the target</b> backwards. The car directly ahead (or the fleet it belongs to) arrives at time T. If this car's time is ≤ T, it catches up before or at the target and becomes part of that fleet, moving at the fleet's pace. If it's > T, it never catches up and starts a new fleet whose time is its own.</p>
+<div class="anim" id="anim-car-fleet" data-anim="car-fleet"></div>
 <p>The stack holds the arrival times of fleets. You only ever compare with the top, so a single "last fleet time" variable would also do.</p>
 <pre><code class="py sol">
 class Solution:
@@ -231,6 +239,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>It extends until the first shorter bar on each side, i.e. the previous smaller and next smaller elements, which a monotonic increasing stack finds.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Reframe</b>: the optimal rectangle has some bar i as its shortest bar, with height h[i]. Its width spans from just after the <b>previous smaller</b> bar to just before the <b>next smaller</b> bar. Try every bar as "the shortest" and take the best: n candidates.</p>
+<div class="anim" id="anim-histogram" data-anim="histogram"></div>
 <p><b>Monotonic increasing stack</b> finds both boundaries in one pass. When bar i is shorter than the top j, then i is j's <b>next smaller</b>, and the element below j in the stack is j's <b>previous smaller</b> (everything between them was taller and already popped). So when j is popped, width = <code>i − stack_top_after_pop − 1</code>, or <code>i</code> if the stack is now empty (j extends to the start).</p>
 <p>Add a sentinel height 0 at the end so every remaining bar gets popped and measured.</p>
 <pre><code class="py sol">
@@ -272,5 +281,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/stack-search.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

@@ -17,6 +17,7 @@
 <h2>The big idea: search for a boundary</h2>
 <p>Forget "find the target" for a moment. The general form is:</p>
 <div class="callout"><span class="label">Monotonic predicate</span>You have a range of candidates [lo, hi] and a test <code>ok(x)</code> that is <b>false for every x below some point and true from that point on</b>: F F F F T T T. Binary search finds the <b>first T</b> in O(log(range)) tests.</div>
+<div class="anim" id="anim-first-true" data-anim="first-true"></div>
 <p>Examples of <code>ok</code>:</p>
 <ul>
 <li>Sorted array, find target: <code>ok(i) = nums[i] ≥ target</code>. The first T is where the target is (or would be inserted).</li>
@@ -66,6 +67,7 @@ def first_true(lo, hi, ok):
 <details class="hint"><summary>Hint</summary><p>Compare with the middle element. Which half can't contain the target?</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>The classic closed-interval version: the search range is [lo, hi] inclusive. If <code>nums[mid] &lt; target</code>, the target is right of mid; if greater, it's left of mid. Exclude mid each time (<code>mid ± 1</code>) so the range always shrinks.</p>
+<div class="anim" id="anim-exact-search" data-anim="exact-search"></div>
 <pre><code class="py sol">
 class Solution:
     def search(self, nums: list[int], target: int) -> int:
@@ -90,6 +92,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Read row by row, the matrix is one sorted array of length m·n. How do you turn a flat index into (row, col)?</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Treat it as a virtual sorted array of length m·n. Flat index i ↔ <code>(i // n, i % n)</code>. Binary search over [0, m·n).</p>
+<div class="anim" id="anim-matrix-search" data-anim="matrix-search"></div>
 <pre><code class="py sol">
 class Solution:
     def searchMatrix(self, matrix: list[list[int]], target: int) -> bool:
@@ -118,6 +121,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>Binary search k in [1, max(piles)]. Hours at speed k = Σ ceil(p / k).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Binary search on the answer.</b> The candidates are speeds 1..max(piles): at speed max(piles) every pile takes one hour, and h ≥ number of piles is guaranteed. <code>ok(k) = hours(k) ≤ h</code> is F…F T…T, so find the first T.</p>
+<div class="anim" id="anim-koko" data-anim="koko"></div>
 <p><code>ceil(p / k)</code> in integers is <code>(p + k − 1) // k</code> (or <code>-(-p // k)</code>). Avoid floats.</p>
 <pre><code class="py sol">
 class Solution:
@@ -148,6 +152,7 @@ class Solution:
 <li><code>nums[mid] &gt; nums[hi]</code>: mid is in the left (big) run, so the minimum is strictly right of mid: <code>lo = mid + 1</code>.</li>
 <li>otherwise mid is in the right run: the minimum is at mid or left of it: <code>hi = mid</code>.</li>
 </ul>
+<div class="anim" id="anim-rotated-min" data-anim="rotated-min"></div>
 <p>This is the "first true" template with <code>ok(i) = nums[i] ≤ nums[-1]</code>.</p>
 <pre><code class="py sol">
 class Solution:
@@ -172,6 +177,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>For any mid, at least one of [lo..mid] and [mid..hi] is properly sorted. Check whether the target lies inside that sorted half.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Cutting a rotated array at mid always leaves <b>at least one half sorted</b>. If <code>nums[lo] ≤ nums[mid]</code>, the left half is sorted; otherwise the right half is. For the sorted half you can test "is the target inside?" with two comparisons. If yes, search there; if no, search the other half.</p>
+<div class="anim" id="anim-rotated-search" data-anim="rotated-search"></div>
 <pre><code class="py sol">
 class Solution:
     def search(self, nums: list[int], target: int) -> int:
@@ -204,6 +210,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Per key, the (timestamp, value) list is already sorted because timestamps arrive in increasing order. Binary search for the last timestamp ≤ t.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Store <code>key → list of (timestamp, value)</code>. Appends keep it sorted, since timestamps only grow. For <code>get</code>, find the <b>last</b> entry with timestamp ≤ t = (first entry with timestamp &gt; t) − 1.</p>
+<div class="anim" id="anim-time-map" data-anim="time-map"></div>
 <pre><code class="py sol">
 from collections import defaultdict
 
@@ -237,6 +244,7 @@ class TimeMap:
 <details class="hint"><summary>Hint 2</summary><p>If i elements of the left half come from A, then <code>half − i</code> come from B. Binary search i on the shorter array until the cross conditions hold.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Merging is O(m + n). For the log solution, think of <b>partitions</b>. Let A be the shorter array and <code>half = (m + n + 1) // 2</code> the size of the left half. Choose i elements from A (A[:i]) and j = half − i from B (B[:j]) for the left half. The partition is correct iff</p>
+<div class="anim" id="anim-median-two" data-anim="median-two"></div>
 <div class="formula">A[i−1] ≤ B[j]   and   B[j−1] ≤ A[i]</div>
 <p>(the left side's largest from each array is ≤ the right side's smallest from the other). Out-of-range indices act as −∞ / +∞.</p>
 <ul>
@@ -296,5 +304,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/stack-search.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

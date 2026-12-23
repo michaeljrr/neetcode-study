@@ -27,9 +27,11 @@
 <h2>The core moves</h2>
 <h3 class="toc-item">1. Dummy (sentinel) head</h3>
 <p>When the head itself might change (merging, deleting the first node), create <code>dummy = ListNode(0, head)</code>, work from it, and return <code>dummy.next</code>. That removes every "is this the first node?" special case.</p>
+<div class="anim" id="anim-ll-dummy" data-anim="ll-dummy"></div>
 
 <h3 class="toc-item">2. In-place reversal</h3>
 <p>Three pointers: <code>prev</code>, <code>cur</code> and a saved <code>nxt</code>. Each step flips one arrow.</p>
+<div class="anim" id="anim-ll-reverse" data-anim="ll-reverse"></div>
 <pre><code class="py">
 prev, cur = None, head
 while cur:
@@ -43,6 +45,8 @@ return prev             # new head
 
 <h3 class="toc-item">3. Fast &amp; slow pointers (Floyd)</h3>
 <p><code>slow</code> moves 1 step and <code>fast</code> moves 2.</p>
+<div class="anim" id="anim-ll-cycle" data-anim="ll-cycle"></div>
+<div class="anim" id="anim-ll-middle" data-anim="ll-middle"></div>
 <ul>
 <li><b>Middle</b>: when fast reaches the end, slow is at the middle.</li>
 <li><b>Cycle</b>: if there's a cycle, fast eventually laps slow and they meet. Inside the loop the gap closes by 1 each step, so fast can't jump over slow.</li>
@@ -51,9 +55,11 @@ return prev             # new head
 
 <h3 class="toc-item">4. Gap of k</h3>
 <p>To find the k-th node from the end in one pass, move a lead pointer k steps ahead, then move both together; when the lead reaches the end, the trailing pointer is k from the end.</p>
+<div class="anim" id="anim-ll-gap" data-anim="ll-gap"></div>
 
 <h3 class="toc-item">5. Hash map from old to new nodes</h3>
 <p>To copy a list with extra pointers (random pointers, graphs), map each old node to its clone. Then wire up the clone's pointers using the map.</p>
+<div class="anim" id="anim-ll-copy" data-anim="ll-copy"></div>
 
 <h2>When to use which move</h2>
 <ul>
@@ -71,6 +77,7 @@ return prev             # new head
 <p><b>Task.</b> Reverse a singly linked list and return the new head.</p>
 <details class="hint"><summary>Hint</summary><p>Walk through once, pointing each node's <code>next</code> back at the previous node. Save the original <code>next</code> first.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-ll-reverse">Reversing a list: turn one arrow at a time</a> (animation above)</p>
 <p>Iterative, the template above:</p>
 <pre><code class="py sol">
 class Solution:
@@ -102,6 +109,7 @@ def reverseList(head):
 <details class="hint"><summary>Hint</summary><p>Use a dummy node and a tail pointer. Repeatedly attach the smaller head.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>The merge step of merge sort, on lists. The dummy node removes the "which list starts the result?" question. When one list runs out, attach the rest of the other in one step: it's already sorted.</p>
+<div class="anim" id="anim-ll-merge" data-anim="ll-merge"></div>
 <pre><code class="py sol">
 class Solution:
     def mergeTwoLists(self, list1: Optional[ListNode], list2: Optional[ListNode]) -> Optional[ListNode]:
@@ -124,6 +132,7 @@ class Solution:
 <p><b>Task.</b> Does the list contain a cycle? Follow-up: O(1) memory.</p>
 <details class="hint"><summary>Hint</summary><p>A visited set works with O(n) memory. For O(1): two runners at different speeds on a circular track must meet.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-ll-cycle">Fast and slow pointers meet inside a loop</a> (animation above)</p>
 <p>Floyd's tortoise and hare. With no cycle, fast reaches None. With a cycle, both pointers eventually circle, and the distance between them shrinks by 1 each step, so they meet within one lap.</p>
 <pre><code class="py sol">
 class Solution:
@@ -150,6 +159,7 @@ class Solution:
 <li><b>Reverse</b> the second half (from slow.next), and cut it off with <code>slow.next = None</code>.</li>
 <li><b>Interleave</b>: take one from the first half, one from the reversed second half, and repeat.</li>
 </ol>
+<div class="anim" id="anim-ll-reorder" data-anim="ll-reorder"></div>
 <pre><code class="py sol">
 class Solution:
     def reorderList(self, head: Optional[ListNode]) -> None:
@@ -180,6 +190,7 @@ class Solution:
 <p><b>Task.</b> Remove the n-th node from the end, in one pass.</p>
 <details class="hint"><summary>Hint</summary><p>Move a lead pointer n steps ahead, then move both until the lead hits the end. Start the trailing pointer at a dummy so it stops just <i>before</i> the target.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-ll-gap">A gap of n finds the n-th node from the end</a> (animation above)</p>
 <p>To delete a node you need the node <b>before</b> it. Start <code>left</code> at a dummy and <code>right</code> at head, and advance right n times. Then move both until right is None. Now left is just before the n-th from the end. The dummy handles removing the head (n = length).</p>
 <pre><code class="py sol">
 class Solution:
@@ -202,6 +213,7 @@ class Solution:
 <p><b>Task.</b> Deep-copy a list whose nodes have <code>next</code> and a <code>random</code> pointer (to any node or None).</p>
 <details class="hint"><summary>Hint</summary><p>Pass 1: create a clone of every node and store old → new in a map. Pass 2: wire the clones' next/random through the map.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-ll-copy">Copying random pointers with an old → new map</a> (animation above)</p>
 <p>The difficulty is that a random pointer can point forward to a node not yet cloned. <b>Two passes</b> fix it: first clone every node (so every target exists), then connect. Mapping <code>None → None</code> avoids special cases.</p>
 <pre><code class="py sol">
 class Solution:
@@ -229,6 +241,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Reverse order is convenient: it's how you add by hand, from the ones digit up. Carry into the next node.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Grade-school addition. Loop while either list still has digits <b>or a carry remains</b> (999 + 1 needs an extra node). Missing digits count as 0.</p>
+<div class="anim" id="anim-ll-add" data-anim="ll-add"></div>
 <pre><code class="py sol">
 class Solution:
     def addTwoNumbers(self, l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:
@@ -258,6 +271,7 @@ class Solution:
 <li>slow = nums[slow], fast = nums[nums[fast]] until they meet.</li>
 <li>Reset one pointer to 0 and move both one step at a time. They meet at the entrance, which is the duplicate.</li>
 </ol>
+<div class="anim" id="anim-find-dup-cycle" data-anim="find-dup-cycle"></div>
 <pre><code class="py sol">
 class Solution:
     def findDuplicate(self, nums: list[int]) -> int:
@@ -288,6 +302,7 @@ class Solution:
 <li><b>Doubly linked list</b> ordered by recency: least recent next to <code>left</code> (dummy head), most recent next to <code>right</code> (dummy tail). Doubly linked so a node can unlink itself in O(1).</li>
 <li><b>Dict</b> key → node, for O(1) access.</li>
 </ul>
+<div class="anim" id="anim-lru" data-anim="lru"></div>
 <p>get: if present, move the node to the most-recent end. put: insert or update and move to the most-recent end; if over capacity, remove <code>left.next</code> from both list and dict (this is why the node stores its key).</p>
 <pre><code class="py sol">
 class DNode:
@@ -339,6 +354,7 @@ class LRUCache:
 <details class="hint"><summary>Hint</summary><p>The next output node is the smallest of the k current heads. Which structure gives the min of k items quickly?</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Min-heap of current heads</b>: pop the smallest, attach it, and push its successor. The heap never holds more than k nodes, so each of the N total nodes costs O(log k). Put an index in the tuple as a tie-breaker, because ListNode objects can't be compared.</p>
+<div class="anim" id="anim-merge-k" data-anim="merge-k"></div>
 <pre><code class="py sol">
 import heapq
 
@@ -373,6 +389,7 @@ class Solution:
 <li>Reverse the group with the usual loop, but start <code>prev</code> at <code>group_next</code>, so the group's first node (which becomes its last) points to the rest of the list.</li>
 <li>Connect: <code>group_prev.next = kth</code> (new group head). The old first node is the new tail, and becomes <code>group_prev</code> for the next round.</li>
 </ol>
+<div class="anim" id="anim-reverse-k" data-anim="reverse-k"></div>
 <pre><code class="py sol">
 class Solution:
     def reverseKGroup(self, head: Optional[ListNode], k: int) -> Optional[ListNode]:
@@ -422,5 +439,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/linked.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

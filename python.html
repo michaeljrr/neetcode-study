@@ -25,6 +25,7 @@
 <tr><td>sort</td><td>O(n log n)</td><td>—</td><td>—</td></tr>
 <tr><td>slice <code>a[i:j]</code></td><td>O(j−i) (copies)</td><td>—</td><td>—</td></tr>
 </table></div>
+<div class="anim" id="anim-array-insert" data-anim="array-insert"></div>
 <div class="callout warn"><span class="label">The two classic slowdowns</span><code>if x in some_list</code> inside a loop gives O(n²): use a set. <code>queue.pop(0)</code> on a list in BFS gives O(n²): use <code>deque.popleft()</code>.</div>
 
 <h2>Hash maps and counting</h2>
@@ -45,6 +46,7 @@ cnt[x] -= 1                    # works even if x is missing (becomes -1)
 # keys must be hashable: tuples OK, lists NOT
 key = tuple(sorted(word))      # e.g. a canonical key for anagrams
 </code></pre>
+<div class="anim" id="anim-count-freq" data-anim="count-freq"></div>
 
 <h2>Stacks and queues</h2>
 <pre><code class="py">
@@ -58,9 +60,11 @@ q.popleft()        # pop left -> FIFO queue for BFS
 q.appendleft(x)    # push left
 q.pop()            # pop right -> also usable as a stack / monotonic deque
 </code></pre>
+<div class="anim" id="anim-stack-queue" data-anim="stack-queue"></div>
 
 <h2>Heaps (priority queues)</h2>
 <p>Python's <code>heapq</code> is a <b>min-heap</b> stored in a plain list: <code>h[0]</code> is always the smallest.</p>
+<div class="anim" id="anim-heap-ops" data-anim="heap-ops"></div>
 <pre><code class="py">
 import heapq
 h = []
@@ -98,6 +102,7 @@ bisect.bisect_left(a, 3)    # 1  -> first index where 3 could go (first &gt;= 3)
 bisect.bisect_right(a, 3)   # 4  -> after the last 3 (first &gt; 3)
 bisect.insort(a, 5)         # insert keeping order (O(n) because of shifting)
 </code></pre>
+<div class="anim" id="anim-bisect" data-anim="bisect"></div>
 <p>You should still be able to write binary search by hand (see <a href="binary-search.html">Binary Search</a>). Interviewers often ask you to.</p>
 
 <h2>Strings</h2>
@@ -129,6 +134,7 @@ def outer():
         count += 1
     # appending to an enclosing list (res.append) needs no nonlocal
 </code></pre>
+<div class="anim" id="anim-fib-tree" data-anim="fib-tree"></div>
 
 <h2>Handy idioms</h2>
 <pre><code class="py">
@@ -145,6 +151,7 @@ q, r = divmod(17, 5)                           # (3, 2)
 -7 // 2 == -4                                  # floor division rounds DOWN, not toward 0
 int(-7 / 2) == -3                              # truncate toward zero (needed in RPN)
 </code></pre>
+<div class="anim" id="anim-ref-bug" data-anim="ref-bug"></div>
 <div class="callout warn"><span class="label">Python gotchas that cost interviews</span>
 <ul>
 <li><code>[[0]*n]*m</code> makes m references to the <b>same</b> row.</li>
@@ -172,5 +179,11 @@ class TreeNode:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/arrays.js"></script>
+<script src="assets/js/anims/dp.js"></script>
+<script src="assets/js/anims/misc.js"></script>
+<script src="assets/js/anims/trees.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

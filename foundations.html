@@ -29,6 +29,7 @@
 <li><b>Keep the fastest-growing term</b>: 3n² + 5n + 100 → n².</li>
 <li><b>Drop the constants</b>: 3n² → n². O(2n) is just O(n).</li>
 </ol>
+<div class="anim" id="anim-growth" data-anim="growth"></div>
 <div class="callout"><span class="label">Several inputs</span>If there are two inputs, keep both variables. Merging lists of sizes m and n is O(m + n), not O(n). A grid with R rows and C columns is O(R·C). Writing O(n²) when you mean O(R·C) loses marks in an interview.</div>
 
 <h3 class="toc-item">The complexity classes you will meet</h3>
@@ -46,6 +47,7 @@
 
 <h3 class="toc-item">Why log n shows up</h3>
 <p>log₂ n is "how many times can I halve n before I reach 1". For n = 1,000,000 that is only about 20. Any algorithm that <b>throws away a constant fraction of the remaining work each step</b> is logarithmic: binary search discards half the array, a balanced tree goes one level deeper per step, and a heap sifts along one root-to-leaf path. When you see "sorted" or "minimum value that works", think about whether you can discard half each time.</p>
+<div class="anim" id="anim-halving" data-anim="halving"></div>
 
 <h2>Using the constraints to guess the solution</h2>
 <p>A computer does roughly <b>10⁷–10⁸ simple operations per second</b>, and judges allow about 1 second. So the constraint on n <b>tells you the intended complexity</b>. This is one of the most useful habits you can build: read the constraints before you design anything.</p>
@@ -79,16 +81,20 @@ for i in range(n):            # O(n) ...
 for j in range(m):            # ... then O(m) -> O(n + m), not O(n*m)
     pass
 </code></pre>
+<div class="anim" id="anim-loops" data-anim="loops"></div>
 <p><b>Hidden costs in Python</b>: slicing <code>s[a:b]</code> copies (O(b−a)); <code>x in list</code> is O(n) but <code>x in set</code> is O(1) on average; <code>list.pop(0)</code> and <code>list.insert(0, x)</code> are O(n) (use <code>collections.deque</code>); string <code>+=</code> in a loop can be O(n²) overall (collect parts in a list and <code>"".join</code> them); <code>sorted()</code> is O(n log n). See the <a href="python.html">Python toolkit</a> for the full table.</p>
 
 <h3 class="toc-item">The two-pointer and sliding-window argument</h3>
 <p>Some code has a loop inside a loop but is still O(n). In a sliding window the inner <code>while</code> moves the left pointer forward, and <b>the left pointer never moves backwards</b>, so over the whole run it moves at most n times in total. Count the total moves of each pointer, not "loops inside loops". This is <b>amortised</b> reasoning, and it matters for sliding window, monotonic stacks (each element is pushed once and popped at most once) and two pointers.</p>
+<div class="anim" id="anim-window-longest" data-anim="window-longest"></div>
 
 <h3 class="toc-item">Amortised cost</h3>
 <p>A Python list doubles its capacity when full. One <code>append</code> can cost O(n) (copying everything), but that happens so rarely that n appends cost O(n) in total, so each append is <b>O(1) amortised</b>. Same idea: in a monotonic stack an element may cause many pops, but each element is popped at most once in its life.</p>
+<div class="anim" id="anim-amortised" data-anim="amortised"></div>
 
 <h2>Analysing recursion</h2>
 <p>Draw the <b>recursion tree</b>. The total work is (number of calls) × (work per call), or the sum of work per level.</p>
+<div class="anim" id="anim-merge-sort" data-anim="merge-sort"></div>
 <div class="table-wrap"><table>
 <tr><th>Recursion shape</th><th>Calls</th><th>Example</th><th>Time</th></tr>
 <tr><td>one call, n shrinks by 1</td><td>n</td><td>linked-list recursion</td><td>O(n)</td></tr>
@@ -106,9 +112,11 @@ for j in range(m):            # ... then O(m) -> O(n + m), not O(n*m)
 <li><b>The recursion stack counts.</b> A DFS on a tree uses O(h) space, where h is the height: O(log n) if balanced, O(n) if it is a line. Interviewers often ask about this.</li>
 <li>Python's default recursion limit is about 1000. On deep inputs (a long linked list, a 10⁴-node path) recursive DFS can crash; know how to write it iteratively, or raise the limit with <code>sys.setrecursionlimit</code>.</li>
 </ul>
+<div class="anim" id="anim-call-stack" data-anim="call-stack"></div>
 
 <h2>The interview method</h2>
 <p>Use the same routine every time. In a real interview the process is graded as much as the answer.</p>
+<div class="anim" id="anim-bud" data-anim="bud"></div>
 <ol class="steps">
 <li><b>Understand.</b> Restate the problem in your own words. Ask about input size, value ranges (negatives? zeros? duplicates?), empty input, whether the input is sorted, and what to return if there's no answer. <i>This is where you find the pattern</i>: "sorted" and "n up to 10⁵" are hints.</li>
 <li><b>Examples.</b> Work a small example by hand, including an edge case. Doing it by hand often shows you the algorithm.</li>
@@ -139,5 +147,9 @@ for j in range(m):            # ... then O(m) -> O(n + m), not O(n*m)
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/arrays.js"></script>
+<script src="assets/js/anims/misc.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

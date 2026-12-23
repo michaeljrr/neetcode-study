@@ -22,11 +22,13 @@
 <li><b>Pop</b>: take the root, move the last element to the root, then "sift down" (swap with the smaller child while bigger), O(log n).</li>
 <li><b>Heapify</b> a whole list: O(n), not O(n log n), because most nodes are near the bottom and barely move.</li>
 </ul>
+<div class="anim" id="anim-heap-ops" data-anim="heap-ops"></div>
 <p>Python's <code>heapq</code> is a <b>min-heap</b>. For a max-heap, push negated values. See the <a href="python.html">Python toolkit</a> for the API.</p>
 
 <h2>The key techniques</h2>
 <h3 class="toc-item">1. Top-k with a heap of size k</h3>
 <p>To keep the <b>k largest</b>, use a <b>min</b>-heap of size k. Its root is the smallest of the kept items, the weakest member. A new item bigger than the root replaces it. At the end the heap holds the k largest, and the root is the k-th largest. This is O(n log k) and works on streams. (Opposite direction: keep the k smallest with a max-heap.)</p>
+<div class="anim" id="anim-top-k-heap" data-anim="top-k-heap"></div>
 <pre><code class="py">
 heap = []
 for x in stream:
@@ -39,18 +41,23 @@ kth_largest = heap[0]
 
 <h3 class="toc-item">2. K-way merge</h3>
 <p>Many sorted sources (lists, users' tweet feeds): put each source's current front in a heap, pop the smallest, then push that source's next item. O(N log k).</p>
+<div class="anim" id="anim-merge-k" data-anim="merge-k"></div>
 
 <h3 class="toc-item">3. Two heaps</h3>
 <p>Split the data into a lower half (a max-heap) and an upper half (a min-heap). The two roots are the middle elements, which gives the running median in O(log n) per insert.</p>
+<div class="anim" id="anim-two-heaps" data-anim="two-heaps"></div>
 
 <h3 class="toc-item">4. Greedy simulation</h3>
 <p>"Always process the largest / most urgent next" (Last Stone Weight, Task Scheduler, Dijkstra's closest-first): the heap supplies the next item to process.</p>
+<div class="anim" id="anim-task-sched" data-anim="task-sched"></div>
 
 <h3 class="toc-item">5. Lazy deletion</h3>
 <p>Heaps can't delete arbitrary items efficiently. Instead, leave stale entries in and skip them when they reach the top (check against a "current" record). Dijkstra does this, and so does a heap-based sliding-window max.</p>
+<div class="anim" id="anim-lazy-delete" data-anim="lazy-delete"></div>
 
 <h3 class="toc-item">Quickselect: the O(n) alternative for a single k-th</h3>
 <p>To find the k-th largest once, in an array you're allowed to modify: partition around a pivot like quicksort, then recurse into the side that contains position k. Average O(n), worst case O(n²) (made unlikely by a random pivot).</p>
+<div class="anim" id="anim-quickselect" data-anim="quickselect"></div>
 
 <h2>When to use it</h2>
 <ul>
@@ -68,6 +75,7 @@ kth_largest = heap[0]
 <p><b>Task.</b> A class that starts with an array and a k; each <code>add(val)</code> returns the current k-th largest value.</p>
 <details class="hint"><summary>Hint</summary><p>Keep only the k largest values seen so far, in a min-heap. Its root is the answer.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-top-k-heap">k largest with a min-heap of size k</a> (animation above)</p>
 <pre><code class="py sol">
 import heapq
 
@@ -94,6 +102,7 @@ class KthLargest:
 <p><b>Task.</b> Repeatedly smash the two heaviest stones: equal weights destroy both; otherwise the difference remains as a new stone. Return the last weight, or 0.</p>
 <details class="hint"><summary>Hint</summary><p>You repeatedly need the two largest items, and you insert new ones. Max-heap.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-heap-ops">Inside a heap: push bubbles up, pop sinks down</a> (animation above)</p>
 <p>Simulate with a max-heap (negated values in Python).</p>
 <pre><code class="py sol">
 import heapq
@@ -118,6 +127,7 @@ class Solution:
 <p><b>Task.</b> Return the k points closest to (0, 0).</p>
 <details class="hint"><summary>Hint</summary><p>Compare squared distances (no sqrt needed). k closest = k smallest, so keep a max-heap of size k.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-top-k-heap">k largest with a min-heap of size k</a> (animation above)</p>
 <p>Keep the k closest seen so far in a <b>max</b>-heap keyed by distance; the root is the farthest of them. A closer point evicts it. O(n log k). Squared distance preserves the order and avoids floats.</p>
 <pre><code class="py sol">
 import heapq
@@ -142,6 +152,7 @@ class Solution:
 <p><b>Task.</b> Return the k-th largest element of an array (by sorted position, so duplicates count). Can you do it without sorting?</p>
 <details class="hint"><summary>Hint</summary><p>Size-k min-heap: O(n log k). Quickselect: average O(n).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-quickselect">Quickselect: sort only the side you need</a> (animation above)</p>
 <p><b>Heap</b>: the same as the stream version. <b>Quickselect</b>: the k-th largest is at index <code>n − k</code> in ascending order. Partition around a random pivot into &lt; pivot, = pivot and &gt; pivot, then recurse only into the part that contains the target index. Each level does O(size) work and the size shrinks by about half on average: n + n/2 + … = O(n).</p>
 <pre><code class="py sol">
 import random
@@ -172,6 +183,7 @@ class Solution:
 <details class="hint"><summary>Hint 1</summary><p>The most frequent task forces the structure: its copies must be n apart.</p></details>
 <details class="hint"><summary>Hint 2</summary><p>Formula: <code>(maxCount − 1) × (n + 1) + (number of tasks with maxCount)</code>, but never less than the number of tasks.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-task-sched">Task Scheduler: always run the most frequent task</a> (animation above)</p>
 <p><b>Simulation (heap + cooldown queue)</b>: each unit of time, run the task with the most remaining copies that isn't cooling down (max-heap). Put it in a queue with the time it becomes available again. It's greedy and correct, and makes a good discussion.</p>
 <p><b>Counting formula</b>: let f = max frequency. Lay out f "frames": the most frequent task A, followed by n slots, repeated f − 1 times, then a final partial frame. That gives <code>(f − 1)(n + 1)</code> units plus one final slot for each task that also has frequency f. Other tasks fill the idle slots. If there are more tasks than idle slots, no idling is needed and the answer is simply <code>len(tasks)</code>.</p>
 <pre><code class="py sol">
@@ -213,6 +225,7 @@ def leastInterval(tasks, n):
 <p><b>Task.</b> Design <code>postTweet</code>, <code>getNewsFeed(userId)</code> (the 10 most recent tweets from the user and everyone they follow), <code>follow</code> and <code>unfollow</code>.</p>
 <details class="hint"><summary>Hint</summary><p>Each user's tweets are already sorted by time. The feed is a k-way merge of the followed users' lists. Stop after 10.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-merge-k">Merging k lists with a heap of heads</a> (animation above)</p>
 <p>Store <code>tweets[user]</code> = list of (time, tweetId), appended in time order, and <code>following[user]</code> = set. For a feed, push the newest tweet of each followed user (and self) into a max-heap of (−time, …), pop the newest, then push that user's next-older tweet. Stop after 10. A global counter serves as the timestamp.</p>
 <pre><code class="py sol">
 import heapq
@@ -261,6 +274,7 @@ class Twitter:
 <p><b>Task.</b> Support <code>addNum(x)</code> and <code>findMedian()</code> as numbers arrive.</p>
 <details class="hint"><summary>Hint</summary><p>Keep the smaller half in a max-heap and the larger half in a min-heap, balanced in size. The median comes from the roots.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-two-heaps">Running median with two heaps</a> (animation above)</p>
 <p><b>Invariants</b>: (1) every value in <code>small</code> (max-heap) ≤ every value in <code>large</code> (min-heap); (2) <code>len(small)</code> equals <code>len(large)</code> or exceeds it by one.</p>
 <p><b>Add</b>: push into small, then move small's max into large (this restores invariant 1 whatever x was), and if large is now bigger, move its min back to small (restores invariant 2).</p>
 <p><b>Median</b>: odd count → top of small; even → average of both tops.</p>
@@ -311,5 +325,9 @@ class MedianFinder:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/linked.js"></script>
+<script src="assets/js/anims/trees.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

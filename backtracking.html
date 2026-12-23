@@ -41,6 +41,7 @@ def backtrack(state):
 #   /  \     /  \          /  \       /  \
 # [1,2,3][1,2][1,3][1]  [2,3] [2]   [3]  []      &lt;- 2^3 = 8 leaves = 8 subsets
 </code></pre>
+<div class="anim" id="anim-bt-subsets" data-anim="bt-subsets"></div>
 
 <h2>The three families (and their templates)</h2>
 <h3 class="toc-item">Subsets: include or exclude each element</h3>
@@ -56,9 +57,11 @@ def backtrack(start):
 
 <h3 class="toc-item">Combinations: subsets with a target or size constraint</h3>
 <p>The same start-index loop, but record only when the constraint is met (sum == target, size == k) and <b>prune</b> as soon as it can't be met (sum &gt; target). Pass <code>i</code> instead of <code>i + 1</code> to allow reusing an element.</p>
+<div class="anim" id="anim-bt-combsum" data-anim="bt-combsum"></div>
 
 <h3 class="toc-item">Permutations: order matters, use each element once</h3>
 <p>No start index: at each position, try <b>every</b> unused element. Track usage with a boolean array or a set.</p>
+<div class="anim" id="anim-bt-permutations" data-anim="bt-permutations"></div>
 <pre><code class="py">
 def backtrack():
     if len(path) == len(nums):
@@ -78,6 +81,7 @@ for i in range(start, len(nums)):
         continue                     # same value already tried at this position
     ...
 </code></pre>
+<div class="anim" id="anim-bt-duplicates" data-anim="bt-duplicates"></div>
 <p>Why <code>i &gt; start</code> and not <code>i &gt; 0</code>? Using the second 2 <i>after</i> the first 2 (deeper in the tree, [2, 2]) is fine. Only starting a branch at this level with a second 2 would repeat the first 2's branch.</p>
 
 <h3 class="toc-item">Complexity of backtracking</h3>
@@ -98,6 +102,7 @@ for i in range(start, len(nums)):
 <p><b>Task.</b> All subsets (the power set) of distinct integers, in any order.</p>
 <details class="hint"><summary>Hint</summary><p>Each element is either in or out: 2ⁿ subsets. Use the start-index template and record at every node.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-bt-subsets">Subsets: take it or leave it, then undo</a> (animation above)</p>
 <pre><code class="py sol">
 class Solution:
     def subsets(self, nums: list[int]) -> list[list[int]]:
@@ -121,6 +126,7 @@ class Solution:
 <p><b>Task.</b> Distinct positive candidates; find all unique combinations summing to target. Each candidate may be used <b>unlimited</b> times.</p>
 <details class="hint"><summary>Hint</summary><p>Start-index template, but recurse with <code>i</code> (not <code>i + 1</code>) so the same number can be picked again. Prune when the remaining target goes negative.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-bt-combsum">Combination Sum: prune when the total is too big</a> (animation above)</p>
 <p>Recursing with <code>i</code> allows reuse. Never going back to earlier indices keeps each combination in one canonical non-decreasing order, so [2,2,3] and [3,2,2] aren't both produced. Sorting lets us <code>break</code> as soon as a candidate overshoots, since every later one overshoots too.</p>
 <pre><code class="py sol">
 class Solution:
@@ -150,6 +156,7 @@ class Solution:
 <p><b>Task.</b> All permutations of distinct integers.</p>
 <details class="hint"><summary>Hint</summary><p>At each position, try every element not yet used.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-bt-permutations">Permutations: choose any unused element</a> (animation above)</p>
 <pre><code class="py sol">
 class Solution:
     def permute(self, nums: list[int]) -> list[list[int]]:
@@ -180,6 +187,7 @@ class Solution:
 <p><b>Task.</b> All subsets of an array that may contain duplicates, with no duplicate subsets.</p>
 <details class="hint"><summary>Hint</summary><p>Sort, then at the same level skip an element equal to its predecessor (<code>i &gt; start</code>).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-bt-duplicates">Skipping duplicates: same level, same value</a> (animation above)</p>
 <p>The Subsets template plus the duplicate rule from the concept section. With [1, 2, 2]: at the level that picks the second element, starting with the second 2 would repeat everything starting with the first 2, so skip it. Deeper, [1, 2, 2] still appears, because there the second 2 is chosen at a <i>different</i> level.</p>
 <pre><code class="py sol">
 class Solution:
@@ -206,6 +214,7 @@ class Solution:
 <p><b>Task.</b> Candidates may contain duplicates; each may be used <b>once</b>. Find all unique combinations summing to target.</p>
 <details class="hint"><summary>Hint</summary><p>Combination Sum with <code>i + 1</code> (no reuse) plus the Subsets II duplicate skip.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-bt-duplicates">Skipping duplicates: same level, same value</a> (animation above)</p>
 <pre><code class="py sol">
 class Solution:
     def combinationSum2(self, candidates: list[int], target: int) -> list[list[int]]:
@@ -236,6 +245,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>DFS from every cell matching word[0]. Mark a cell as used while it's on the current path, then unmark it when you return.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><code>dfs(r, c, i)</code> = "can word[i:] be matched starting at cell (r, c)?" It fails if out of bounds, a mismatch, or already on the path. It succeeds at i == len(word). Temporarily overwrite the cell with '#' (cheaper than a visited set) and restore it after exploring, which is the "undo" step.</p>
+<div class="anim" id="anim-bt-wordsearch" data-anim="bt-wordsearch"></div>
 <pre><code class="py sol">
 class Solution:
     def exist(self, board: list[list[str]], word: str) -> bool:
@@ -263,6 +273,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Choose where the first piece ends. If it's a palindrome, recurse on the rest.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Decision at each step: the end index of the next piece. Only continue when <code>s[start:end+1]</code> is a palindrome (that's the pruning). When start reaches the end of the string, the path is a full partition.</p>
+<div class="anim" id="anim-bt-partition" data-anim="bt-partition"></div>
 <pre><code class="py sol">
 class Solution:
     def partition(self, s: str) -> list[list[str]]:
@@ -295,6 +306,7 @@ class Solution:
 <p><b>Task.</b> Given digits 2–9, return every letter combination they could spell on a phone keypad.</p>
 <details class="hint"><summary>Hint</summary><p>One level per digit; branch over that digit's letters.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<div class="anim" id="anim-bt-phone" data-anim="bt-phone"></div>
 <pre><code class="py sol">
 class Solution:
     def letterCombinations(self, digits: str) -> list[str]:
@@ -326,6 +338,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>Cells on the same diagonal share <code>r − c</code>; on the same anti-diagonal they share <code>r + c</code>. Keep three sets.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Rows are handled by construction (one queen per recursion level). For columns and both diagonals, keep sets so that a conflict check is O(1): <code>cols</code>, <code>diag = r − c</code>, <code>anti = r + c</code>. Choose a safe column, add to the sets, recurse to the next row, then remove (backtrack).</p>
+<div class="anim" id="anim-bt-queens" data-anim="bt-queens"></div>
 <pre><code class="py sol">
 class Solution:
     def solveNQueens(self, n: int) -> list[list[str]]:
@@ -376,5 +389,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/graphs.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

@@ -31,10 +31,12 @@
 <li><b>Edge list</b>: what you're often given; used directly by union-find, Kruskal and Bellman-Ford.</li>
 <li>Traversals take <b>O(V + E)</b> time. On a grid that's O(R·C).</li>
 </ul>
+<div class="anim" id="anim-graph-repr" data-anim="graph-repr"></div>
 
 <h2>The four tools</h2>
 <h3 class="toc-item">1. DFS: reach everything, count components</h3>
 <p>From a start node, visit each unvisited neighbour recursively. <b>Always keep a visited set</b> (or mark grid cells), or cycles make it loop forever. Counting connected components = start a DFS from every unvisited node and count the starts.</p>
+<div class="anim" id="anim-island-dfs" data-anim="island-dfs"></div>
 <pre><code class="py">
 def dfs(node):
     visited.add(node)
@@ -53,6 +55,7 @@ def fill(r, c):
 
 <h3 class="toc-item">2. BFS: shortest path in an unweighted graph</h3>
 <p>BFS visits nodes in order of distance from the start: first all nodes 1 step away, then 2 steps, and so on. So the <b>first time BFS reaches a node is via a shortest path</b>. Mark nodes visited <b>when you enqueue them</b>, not when you dequeue, or the same node gets queued many times.</p>
+<div class="anim" id="anim-bfs-grid" data-anim="bfs-grid"></div>
 <p><b>Multi-source BFS</b>: to measure distance to the <i>nearest</i> of several sources (rotten oranges, gates), put <b>all sources in the queue at the start</b> with distance 0. It's like one BFS from a virtual super-source connected to all of them.</p>
 <pre><code class="py">
 q = deque(sources); seen = set(sources); dist = 0
@@ -67,6 +70,7 @@ while q:
 
 <h3 class="toc-item">3. Topological sort: order with prerequisites</h3>
 <p>For a <b>directed acyclic graph</b> (DAG), a topological order puts every edge u → v with u before v. It exists <b>iff there is no cycle</b>.</p>
+<div class="anim" id="anim-topo-sort" data-anim="topo-sort"></div>
 <ul>
 <li><b>Kahn's algorithm (BFS)</b>: repeatedly take nodes with in-degree 0 (nothing left that they depend on), output them, and decrement their neighbours' in-degrees. If fewer than V nodes come out, the rest are stuck in a cycle.</li>
 <li><b>DFS with three colours</b>: unvisited / visiting (on the current path) / done. Reaching a "visiting" node means a cycle (a back edge). Adding nodes in post-order and reversing gives a topological order.</li>
@@ -74,6 +78,8 @@ while q:
 
 <h3 class="toc-item">4. Union-find (disjoint set union)</h3>
 <p>Keeps track of which nodes are in the same group while edges are added. <code>find(x)</code> returns the group's representative; <code>union(a, b)</code> merges two groups. With <b>path compression</b> and <b>union by rank/size</b>, both are nearly O(1) (inverse Ackermann). If <code>union</code> finds a and b already in the same group, the new edge closes a <b>cycle</b>.</p>
+<div class="anim" id="anim-union-find" data-anim="union-find"></div>
+<div class="anim" id="anim-path-compress" data-anim="path-compress"></div>
 <pre><code class="py">
 parent = list(range(n)); rank = [0] * n
 def find(x):
@@ -101,6 +107,7 @@ def union(a, b):
 <tr><td>which cells can reach the border/ocean?</td><td><b>reverse</b> the search: start from the border</td></tr>
 <tr><td>weighted shortest path</td><td>Dijkstra → <a href="advanced-graphs.html">Advanced Graphs</a></td></tr>
 </table></div>
+<div class="anim" id="anim-bfs-vs-dfs" data-anim="bfs-vs-dfs"></div>
 
 <h2>Problems</h2>
 
@@ -108,6 +115,7 @@ def union(a, b):
 <p><b>Task.</b> In a grid of '1' (land) and '0' (water), count the islands (groups of land connected horizontally or vertically).</p>
 <details class="hint"><summary>Hint</summary><p>Each time you find unvisited land, that's a new island. Flood-fill it so it isn't counted again.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-island-dfs">Counting islands: flood fill each new one</a> (animation above)</p>
 <p>Scan every cell. When a '1' is found, increase the count and sink the whole island (DFS/BFS turning '1' into '0'). Each cell is processed a constant number of times. This version uses an explicit stack to avoid recursion limits on big grids.</p>
 <pre><code class="py sol">
 class Solution:
@@ -140,6 +148,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Map original → clone. When DFS reaches a node that's already in the map, reuse its clone (this also handles cycles).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>The same idea as Copy List with Random Pointer, on a graph. <code>clone(node)</code>: if the node is already cloned, return the copy. Otherwise create the copy, <b>store it in the map before recursing</b> (so cycles stop there), then clone each neighbour and attach it.</p>
+<div class="anim" id="anim-clone-graph" data-anim="clone-graph"></div>
 <pre><code class="py sol">
 class Solution:
     def cloneGraph(self, node: Optional['Node']) -> Optional['Node']:
@@ -163,6 +172,7 @@ class Solution:
 <p><b>Task.</b> Return the area (number of cells) of the largest island in a 0/1 grid.</p>
 <details class="hint"><summary>Hint</summary><p>Number of Islands, but each flood fill returns the size it filled.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-island-dfs">Counting islands: flood fill each new one</a> (animation above)</p>
 <pre><code class="py sol">
 class Solution:
     def maxAreaOfIsland(self, grid: list[list[int]]) -> int:
@@ -185,6 +195,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>Cells reachable from the Pacific border (moving to higher-or-equal neighbours) can drain into the Pacific. Intersect with the Atlantic set.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Reverse the flow</b>: "can cell X reach the ocean going downhill" equals "can the ocean reach X going uphill". So run one multi-source search per ocean, starting from all its border cells and moving to neighbours with height ≥ the current one. The answer is the intersection of the two visited sets.</p>
+<div class="anim" id="anim-reverse-flood" data-anim="reverse-flood"></div>
 <pre><code class="py sol">
 class Solution:
     def pacificAtlantic(self, heights: list[list[int]]) -> list[list[int]]:
@@ -214,6 +225,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>It's easier to find the survivors: every 'O' connected to a border 'O'. Mark those, then flip everything else.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Three passes: (1) flood-fill from every border 'O' and mark the cells it reaches as safe ('T'); (2) every remaining 'O' is surrounded, so flip it to 'X'; (3) turn 'T' back into 'O'.</p>
+<div class="anim" id="anim-surrounded" data-anim="surrounded"></div>
 <pre><code class="py sol">
 class Solution:
     def solve(self, board: list[list[str]]) -> None:
@@ -244,6 +256,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>All rotten oranges spread at the same time: multi-source BFS, one level = one minute.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Queue every rotten orange at time 0 and count the fresh ones. Process level by level; each level that rots at least one orange is one minute. If fresh oranges remain at the end, some were unreachable, so return −1.</p>
+<div class="anim" id="anim-rotting" data-anim="rotting"></div>
 <pre><code class="py sol">
 from collections import deque
 
@@ -280,6 +293,7 @@ class Solution:
 <p><b>Task.</b> (NeetCode: "Islands and Treasure".) Grid of −1 (wall), 0 (gate/treasure) and INF (empty room). Fill each empty room with the distance to its nearest gate, in place; unreachable rooms stay INF.</p>
 <details class="hint"><summary>Hint</summary><p>BFS from each room is slow. Start one BFS from all gates together.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-bfs-grid">BFS spreads like a wave, so the first arrival is the shortest</a> (animation above)</p>
 <p>Multi-source BFS from every gate. The first time BFS reaches a room is from its nearest gate, so write the distance then. A cell still at INF is unvisited, so the grid doubles as the visited set.</p>
 <pre><code class="py sol">
 from collections import deque
@@ -307,6 +321,7 @@ class Solution:
 <p><b>Task.</b> numCourses courses and pairs [a, b] meaning "b must be taken before a". Can all courses be finished?</p>
 <details class="hint"><summary>Hint</summary><p>It's impossible exactly when the prerequisite graph has a cycle. Detect cycles with Kahn's algorithm or a three-colour DFS.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-topo-sort">Topological sort: take what has no prerequisites left</a> (animation above)</p>
 <p><b>Kahn's algorithm</b>: build edges b → a and in-degrees. Start with every course that has no prerequisites. Taking a course removes one prerequisite from each course that depends on it; whenever a course's in-degree hits 0, it can be taken. If every course is eventually taken there's no cycle.</p>
 <pre><code class="py sol">
 from collections import defaultdict, deque
@@ -354,6 +369,7 @@ def canFinish(numCourses, prerequisites):
 <p><b>Task.</b> Same input; return one valid order of all courses, or [] if impossible.</p>
 <details class="hint"><summary>Hint</summary><p>The order in which Kahn's algorithm takes courses is a topological order.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-topo-sort">Topological sort: take what has no prerequisites left</a> (animation above)</p>
 <pre><code class="py sol">
 from collections import defaultdict, deque
 
@@ -385,6 +401,7 @@ class Solution:
 <p><b>Task.</b> A tree on nodes 1..n plus one extra edge. Return the edge whose removal leaves a tree (the last one in the input if there are several).</p>
 <details class="hint"><summary>Hint</summary><p>Add edges one by one with union-find. The first edge whose endpoints are already connected closes a cycle.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-union-find">Union-find: every group has one leader</a> (animation above)</p>
 <p>Process edges in order. Before the redundant edge everything is a forest. The edge that joins two nodes <i>already in the same component</i> creates the cycle, and it's the last edge of that cycle in input order, which is exactly what's asked.</p>
 <pre><code class="py sol">
 class Solution:
@@ -411,6 +428,7 @@ class Solution:
 <p><b>Task.</b> n nodes and a list of undirected edges. How many connected components are there?</p>
 <details class="hint"><summary>Hint</summary><p>Start at n components; every successful union merges two into one.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-union-find">Union-find: every group has one leader</a> (animation above)</p>
 <pre><code class="py sol">
 class Solution:
     def countComponents(self, n: int, edges: list[list[int]]) -> int:
@@ -438,6 +456,7 @@ class Solution:
 <p><b>Task.</b> n nodes and undirected edges. Do they form a valid tree (connected, no cycles)?</p>
 <details class="hint"><summary>Hint</summary><p>A tree on n nodes has exactly n − 1 edges. With that count, "no cycle" and "connected" are equivalent.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-union-find">Union-find: every group has one leader</a> (animation above)</p>
 <p>If <code>len(edges) != n − 1</code>, it's not a tree. Otherwise it's a tree iff it has no cycle (equivalently, iff it's connected). Union-find checks for a cycle.</p>
 <pre><code class="py sol">
 class Solution:
@@ -468,6 +487,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>Comparing every pair is O(n²·L). Instead, for each position try all 26 letters and look the result up in the word set.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Implicit graph + BFS.</b> Don't build the edges up front. To find a word's neighbours, replace each position with every letter a–z and check membership in a set: L·26 candidates per word, each looked up in O(L). Remove words from the set when you enqueue them (that's the visited marking).</p>
+<div class="anim" id="anim-word-ladder" data-anim="word-ladder"></div>
 <pre><code class="py sol">
 from collections import deque
 
@@ -521,5 +541,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/graphs.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

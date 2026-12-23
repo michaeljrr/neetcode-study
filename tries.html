@@ -30,6 +30,7 @@
 #          e*
 # words: app, apple, bat
 </code></pre>
+<div class="anim" id="anim-trie-insert" data-anim="trie-insert"></div>
 <ul>
 <li>Each node has up to 26 children (a dict, or an array of 26) and an <code>end</code> flag meaning "a word finishes here".</li>
 <li><b>Insert / search / startsWith</b>: walk or create one node per character, O(L).</li>
@@ -44,6 +45,7 @@ class TrieNode:
 
 <h3 class="toc-item">Why tries beat hashing for search-many-words</h3>
 <p>The real power shows when you search <b>many words at once</b> while exploring something else (a grid, a stream of characters). Walking the trie alongside the exploration lets you <b>stop the moment the current path is no longer a prefix of any word</b>. That pruning is what makes Word Search II feasible.</p>
+<div class="anim" id="anim-trie-grid" data-anim="trie-grid"></div>
 
 <h2>When to use it</h2>
 <ul>
@@ -59,6 +61,7 @@ class TrieNode:
 <p><b>Task.</b> Implement <code>insert(word)</code>, <code>search(word)</code> (exact word stored?) and <code>startsWith(prefix)</code>.</p>
 <details class="hint"><summary>Hint</summary><p>search and startsWith walk the same way; they differ only in whether the final node must be marked as a word end.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-trie-insert">A trie: words that start alike share a path</a> (animation above)</p>
 <pre><code class="py sol">
 class TrieNode:
     def __init__(self):
@@ -101,6 +104,7 @@ class Trie:
 <details class="hint"><summary>Hint</summary><p>Normal characters follow one child. A dot must try every child, so the search becomes a DFS.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Store words in a trie. Search with <code>dfs(i, node)</code>: for a letter, follow that one child; for <code>.</code>, recurse into every child and succeed if any succeeds. At the end of the pattern, check <code>node.end</code>.</p>
+<div class="anim" id="anim-trie-wildcard" data-anim="trie-wildcard"></div>
 <pre><code class="py sol">
 class TrieNode:
     def __init__(self):
@@ -139,6 +143,7 @@ class WordDictionary:
 <details class="hint"><summary>Hint 1</summary><p>Running Word Search once per word repeats huge amounts of work. Put all the words in a trie.</p></details>
 <details class="hint"><summary>Hint 2</summary><p>DFS from every cell while walking the trie. If the current path isn't a trie prefix, stop immediately.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-trie-grid">Word Search II: the trie tells you when to stop</a> (animation above)</p>
 <p><b>Why a trie</b>: separate searches for 10⁴ words each re-explore the grid. With one trie of all words, a single DFS from each cell follows the trie as it goes; when the cell's letter isn't a child of the current trie node, <b>no word</b> continues that way, so the whole branch is pruned.</p>
 <ol>
 <li>Insert all words; store the full word at its end node (<code>node.word = w</code>) so you don't have to rebuild it from the path.</li>
@@ -200,5 +205,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/trees.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

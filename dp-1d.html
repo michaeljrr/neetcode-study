@@ -21,6 +21,7 @@ def ways(n):
     if n &lt;= 1: return 1
     return ways(n - 1) + ways(n - 2)      # O(2^n): the same values are recomputed many times
 </code></pre>
+<div class="anim" id="anim-fib-tree" data-anim="fib-tree"></div>
 <pre><code class="py">
 #                 ways(5)
 #             /            \
@@ -68,6 +69,7 @@ return dp[0]
 
 <h3 class="toc-item">Space optimisation</h3>
 <p>If <code>dp[i]</code> only depends on <code>dp[i+1]</code> and <code>dp[i+2]</code>, keep two variables instead of an array: O(1) space. Most 1-D problems below end this way.</p>
+<div class="anim" id="anim-dp-table" data-anim="dp-table"></div>
 
 <h3 class="toc-item">Complexity</h3>
 <p><b>Time = number of states × work per state.</b> Space = number of states (before optimisation), plus recursion depth for top-down.</p>
@@ -97,6 +99,7 @@ return dp[0]
 <p><b>Task.</b> n stairs, 1 or 2 steps at a time. How many distinct ways to reach the top?</p>
 <details class="hint"><summary>Hint</summary><p>How did you arrive at stair n? From n−1 or from n−2.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-fib-tree">Plain recursion repeats itself; a memo stops that</a> (animation above)</p>
 <p><b>State</b>: ways(i) = number of ways to reach stair i. <b>Recurrence</b>: ways(i) = ways(i−1) + ways(i−2). <b>Base</b>: ways(0) = ways(1) = 1. That's the Fibonacci sequence. Keep only the last two values.</p>
 <pre><code class="py sol">
 class Solution:
@@ -116,6 +119,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>To reach position i, you were on i−1 or i−2 and paid that stair's cost.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>State</b>: dp[i] = min cost to <i>stand on</i> position i (not yet paying for it). dp[0] = dp[1] = 0 (free starts). dp[i] = min(dp[i−1] + cost[i−1], dp[i−2] + cost[i−2]). The answer is dp[n].</p>
+<div class="anim" data-anim="dp-table"></div>
 <pre><code class="py sol">
 class Solution:
     def minCostClimbingStairs(self, cost: list[int]) -> int:
@@ -134,6 +138,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>At house i: rob it (then you can't rob i−1) or skip it.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>State</b>: best(i) = max money from houses 0..i. <b>Choice at house i</b>: rob it → <code>nums[i] + best(i−2)</code>; skip it → <code>best(i−1)</code>. Take the max. Only the last two values are needed.</p>
+<div class="anim" id="anim-robber" data-anim="robber"></div>
 <table class="trace"><tr><th>i</th><th>nums</th><th>rob i</th><th>skip i</th><th>best</th></tr>
 <tr><td>0</td><td>2</td><td>2</td><td>0</td><td>2</td></tr><tr><td>1</td><td>7</td><td>7</td><td>2</td><td>7</td></tr>
 <tr><td>2</td><td>9</td><td>11</td><td>7</td><td>11</td></tr><tr><td>3</td><td>3</td><td>10</td><td>11</td><td>11</td></tr>
@@ -156,6 +161,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>You can't take both the first and the last. So either exclude the first house or exclude the last, and both cases are straight lines.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Break the circle: answer = max(rob(nums[1:]), rob(nums[:−1])). Each is the linear problem. Edge case: a single house (both slices would be empty).</p>
+<div class="anim" id="anim-robber-circle" data-anim="robber-circle"></div>
 <pre><code class="py sol">
 class Solution:
     def rob(self, nums: list[int]) -> int:
@@ -178,6 +184,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Every palindrome mirrors around a centre. There are 2n − 1 centres: each character, and each gap between two characters (even length).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>DP view</b>: <code>pal[i][j] = s[i] == s[j] and pal[i+1][j−1]</code>, an O(n²) table. <b>Expand around centre</b> uses the same dependency without the table: start from each centre and grow outwards while the ends match. O(n²) time, O(1) space, and the version interviewers usually expect.</p>
+<div class="anim" id="anim-pal-expand" data-anim="pal-expand"></div>
 <pre><code class="py sol">
 class Solution:
     def longestPalindrome(self, s: str) -> str:
@@ -204,6 +211,7 @@ class Solution:
 <p><b>Task.</b> Count all palindromic substrings (different positions count separately).</p>
 <details class="hint"><summary>Hint</summary><p>Same expansion. Every successful expansion step is one more palindrome.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<div class="anim" data-anim="pal-expand"></div>
 <pre><code class="py sol">
 class Solution:
     def countSubstrings(self, s: str) -> int:
@@ -227,6 +235,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>At each position, take one digit (if it isn't '0') or two digits (if they form 10–26).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>State</b>: dp[i] = number of ways to decode the prefix <code>s[:i]</code>. <b>Recurrence</b>: dp[i] += dp[i−1] if <code>s[i−1] != '0'</code> (single digit); dp[i] += dp[i−2] if <code>10 ≤ int(s[i−2:i]) ≤ 26</code> (pair). <b>Base</b>: dp[0] = 1 (one way to decode nothing). It's Climbing Stairs with conditions on each step.</p>
+<div class="anim" id="anim-decode" data-anim="decode"></div>
 <pre><code class="py sol">
 class Solution:
     def numDecodings(self, s: str) -> int:
@@ -252,6 +261,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>dp[a] = fewest coins for amount a = 1 + min over coins c of dp[a − c].</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>State</b>: dp[a] = min coins to make amount a. <b>Last coin used</b> is some c, leaving a − c: <code>dp[a] = 1 + min(dp[a − c])</code>. <b>Base</b>: dp[0] = 0; unreachable = ∞. Fill a from 1 to amount.</p>
+<div class="anim" id="anim-coin-change" data-anim="coin-change"></div>
 <pre><code class="py sol">
 class Solution:
     def coinChange(self, coins: list[int], amount: int) -> int:
@@ -274,6 +284,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>A negative number turns the smallest product into the largest. Track both the max and the min product ending at each index.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Kadane's idea for sums ("extend or restart") almost works, but a very negative product times a negative becomes very positive. So keep two states: <code>hi</code> = max product of a subarray ending here, <code>lo</code> = min product ending here. For a new x, the candidates are x, x·hi and x·lo. A zero resets both naturally (the candidates become 0 and x).</p>
+<div class="anim" id="anim-max-product" data-anim="max-product"></div>
 <pre><code class="py sol">
 class Solution:
     def maxProduct(self, nums: list[int]) -> int:
@@ -294,6 +305,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>dp[i] = can the prefix s[:i] be split? It can if some word ends exactly at i and the part before it can be split.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>State</b>: dp[i] = True if <code>s[:i]</code> can be segmented. <b>Recurrence</b>: dp[i] = any(dp[i − len(w)] and s ends with w at position i, for w in words). <b>Base</b>: dp[0] = True.</p>
+<div class="anim" id="anim-word-break" data-anim="word-break"></div>
 <pre><code class="py sol">
 class Solution:
     def wordBreak(self, s: str, wordDict: list[str]) -> bool:
@@ -319,6 +331,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>O(n log n): keep <code>tails[k]</code> = smallest possible tail of an increasing subsequence of length k+1, and binary search where each number goes.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>O(n²) DP</b> (explain this first): <code>dp[i] = 1 + max(dp[j] for j &lt; i if nums[j] &lt; nums[i])</code>, default 1. The answer is max(dp).</p>
+<div class="anim" id="anim-lis" data-anim="lis"></div>
 <pre><code class="py">
 dp = [1] * n
 for i in range(n):
@@ -353,6 +366,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>That's "is there a subset summing to total / 2?" (total must be even). Track which sums are reachable using each number at most once.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Reduce</b>: target = total / 2 (odd total → False). This is a <b>0/1 knapsack</b> feasibility check: <code>dp[s]</code> = can some subset of the numbers seen so far sum to s? For each number x, every reachable s makes s + x reachable.</p>
+<div class="anim" id="anim-knapsack" data-anim="knapsack"></div>
 <p><b>Why iterate s downwards</b>: in a 1-D array, going upwards would let x be used twice in the same pass (dp[s − x] might already include x). Going downwards reads only values from before x was considered.</p>
 <pre><code class="py sol">
 class Solution:
@@ -400,5 +414,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/dp.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

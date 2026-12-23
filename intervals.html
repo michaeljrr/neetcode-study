@@ -16,6 +16,8 @@
 
 <h2>The big idea</h2>
 <p>Two intervals [a, b] and [c, d] <b>overlap iff <code>a ≤ d and c ≤ b</code></b> (each starts before the other ends). With the closed intervals LeetCode uses, touching endpoints like [1, 2] and [2, 3] count as overlapping in Merge Intervals; check what each problem says.</p>
+<div class="anim" id="anim-iv-overlap" data-anim="iv-overlap"></div>
+<div class="anim" id="anim-iv-merge" data-anim="iv-merge"></div>
 <p>Unsorted, every interval could overlap every other, so O(n²) pairs. <b>Sorted by start</b>, an interval can only merge with the group immediately before it, because everything earlier starts even earlier and has already been handled.</p>
 <pre><code class="py">
 #  sorted by start:
@@ -29,9 +31,11 @@
 <li><b>By start</b>: merging, inserting, detecting any overlap (Merge Intervals, Meeting Rooms).</li>
 <li><b>By end</b>: choosing the maximum number of non-overlapping intervals, or the minimum to remove. Picking the interval that <b>ends earliest</b> leaves the most room for the rest (the exchange argument).</li>
 </ul>
+<div class="anim" id="anim-iv-remove" data-anim="iv-remove"></div>
 
 <h3 class="toc-item">The sweep line</h3>
 <p>Turn every interval into two events: +1 at its start and −1 at its end. Sort the events and sweep, keeping a running count, which is the number of intervals active at that moment. The maximum count is the maximum overlap (Meeting Rooms II). At equal times, process ends before starts if a meeting ending at t frees the room for one starting at t.</p>
+<div class="anim" id="anim-iv-sweep" data-anim="iv-sweep"></div>
 
 <h2>When to use it</h2>
 <ul>
@@ -48,6 +52,7 @@
 <details class="hint"><summary>Hint</summary><p>Three phases: intervals entirely before the new one, those overlapping it (absorb them into it), and those entirely after.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>The list is already sorted, so no sort is needed: O(n).</p>
+<div class="anim" id="anim-iv-insert" data-anim="iv-insert"></div>
 <ol>
 <li>Copy intervals that end before the new one starts.</li>
 <li>While intervals start at or before the new one's end, they overlap: widen the new interval to <code>[min starts, max ends]</code>.</li>
@@ -77,6 +82,7 @@ class Solution:
 <p><b>Task.</b> Merge all overlapping intervals.</p>
 <details class="hint"><summary>Hint</summary><p>Sort by start. Each interval either extends the last merged one (if it starts ≤ that one's end) or starts a new one.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-iv-merge">Merge Intervals: sort by start, then sweep</a> (animation above)</p>
 <pre><code class="py sol">
 class Solution:
     def merge(self, intervals: list[list[int]]) -> list[list[int]]:
@@ -99,6 +105,7 @@ class Solution:
 <p><b>Task.</b> Minimum number of intervals to remove so that the rest don't overlap (touching endpoints are fine).</p>
 <details class="hint"><summary>Hint</summary><p>Equivalently: keep as many as possible. Always keep the interval that ends earliest.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-iv-remove">Fewest removals: keep whatever ends first</a> (animation above)</p>
 <p>This is <b>activity selection</b>. Sort by end. Keep an interval if it starts at or after the last kept end; otherwise remove it. Choosing the earliest end never hurts: any other choice ends later and blocks at least as much.</p>
 <pre><code class="py sol">
 class Solution:
@@ -123,6 +130,7 @@ class Solution:
 <p><b>Task.</b> Can one person attend all the meetings (no two overlap)?</p>
 <details class="hint"><summary>Hint</summary><p>Sort by start, and check that each meeting starts after the previous one ends.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-iv-overlap">When do two intervals overlap?</a> (animation above)</p>
 <pre><code class="py sol">
 class Solution:
     def canAttendMeetings(self, intervals: list[list[int]]) -> bool:
@@ -143,6 +151,7 @@ class Solution:
 <details class="hint"><summary>Hint 1</summary><p>The answer is the maximum number of meetings happening at the same moment.</p></details>
 <details class="hint"><summary>Hint 2</summary><p>Sweep: sort all starts and all ends separately and walk through them with two pointers.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-iv-sweep">Meeting Rooms II: sweep a line over time</a> (animation above)</p>
 <p><b>Sweep line with two sorted lists</b>: go through the starts in order. Before counting a meeting that starts at time s, release every meeting that ends at or before s. The running count of active meetings peaks at the answer.</p>
 <pre><code class="py sol">
 class Solution:
@@ -176,6 +185,7 @@ class Solution:
 <li>Pop from the heap top while <code>right &lt; q</code>: those intervals end before q, and since later queries are larger, they never matter again. This is lazy deletion.</li>
 <li>The heap top (if any) is the smallest interval containing q.</li>
 </ol>
+<div class="anim" id="anim-iv-queries" data-anim="iv-queries"></div>
 <pre><code class="py sol">
 import heapq
 
@@ -220,5 +230,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/misc.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

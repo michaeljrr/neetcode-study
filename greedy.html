@@ -16,6 +16,7 @@
 
 <h2>The big idea</h2>
 <p>DP considers every choice and keeps the best. Greedy commits to one choice per step. That's only correct when the problem has the <b>greedy-choice property</b>: some optimal solution agrees with the greedy choice, so committing loses nothing.</p>
+<div class="anim" id="anim-greedy-fails" data-anim="greedy-fails"></div>
 
 <h3 class="toc-item">How to convince yourself (and an interviewer)</h3>
 <ul>
@@ -45,6 +46,7 @@
 <details class="hint"><summary>Hint</summary><p>If the running sum of the current subarray becomes negative, it can only hurt anything after it, so start fresh.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Kadane's algorithm</b>: <code>cur</code> = best sum of a subarray ending at the current index = max(x, cur + x), i.e. extend or restart. Keep the overall best. It's also a 1-D DP ("best ending at i") squeezed into one variable.</p>
+<div class="anim" id="anim-kadane" data-anim="kadane"></div>
 <pre><code class="py sol">
 class Solution:
     def maxSubArray(self, nums: list[int]) -> int:
@@ -65,6 +67,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Track the furthest index reachable so far. If you ever stand beyond it, you're stuck.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Scan left to right. If i &gt; reach, index i can't be reached, so fail. Otherwise update <code>reach = max(reach, i + nums[i])</code>. Every index up to reach is reachable (you can always jump shorter), so one number captures everything.</p>
+<div class="anim" id="anim-jump-reach" data-anim="jump-reach"></div>
 <pre><code class="py sol">
 class Solution:
     def canJump(self, nums: list[int]) -> bool:
@@ -86,6 +89,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Think of BFS levels: level k = the indices reachable with exactly k jumps. Each level is a contiguous range.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Implicit BFS without a queue. The current level is the range [start, end]. While scanning it, track the furthest index the next jump can reach; that becomes the next level's end. Each time you finish a level, add one jump.</p>
+<div class="anim" id="anim-jump-levels" data-anim="jump-levels"></div>
 <pre><code class="py sol">
 class Solution:
     def jump(self, nums: list[int]) -> int:
@@ -111,6 +115,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>If you start at s and run out before reaching j, then no station between s and j can be the start either. Restart at j + 1.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Why restarting is safe</b>: starting at s, the tank was ≥ 0 when you arrived at every station k between s and j. Starting at k instead means arriving with 0 instead of ≥ 0, which is no better, so you'd also fail by j. Every start in [s, j] is ruled out at once.</p>
+<div class="anim" id="anim-gas" data-anim="gas"></div>
 <p><b>Why the final candidate works</b>: if total gas ≥ total cost, the deficits before the candidate are covered by the surplus from the candidate to the end.</p>
 <pre><code class="py sol">
 class Solution:
@@ -135,6 +140,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>The smallest remaining card has no smaller neighbour, so it must start a group. Build that group, then repeat.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Count the cards. Process values in sorted order: if value v still has count c &gt; 0, then c groups must start at v (nothing smaller is left to absorb them), so remove c copies of each of v, v+1, …, v+size−1. If any of those counts would go negative, it's impossible.</p>
+<div class="anim" id="anim-hand-straights" data-anim="hand-straights"></div>
 <pre><code class="py sol">
 from collections import Counter
 
@@ -163,6 +169,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>A triplet with any value larger than the target in that position can never be used (max never decreases). Merge all the others.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Discard every triplet that exceeds the target anywhere. Merging all the remaining ones is harmless (they can't overshoot), so the target is reachable iff, for each position, some safe triplet matches the target there.</p>
+<div class="anim" id="anim-triplets" data-anim="triplets"></div>
 <pre><code class="py sol">
 class Solution:
     def mergeTriplets(self, triplets: list[list[int]], target: list[int]) -> bool:
@@ -185,6 +192,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Record each letter's last occurrence. The current part must extend at least to the last occurrence of every letter it contains.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Scan, keeping <code>end</code> = the furthest last-occurrence of any letter seen in the current part. When <code>i == end</code>, every letter in the part is fully contained, so cut here. Cutting as early as possible maximises the number of parts.</p>
+<div class="anim" id="anim-partition-labels" data-anim="partition-labels"></div>
 <pre><code class="py sol">
 class Solution:
     def partitionLabels(self, s: str) -> list[int]:
@@ -208,6 +216,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Instead of branching on each '*', track the range [lo, hi] of possible open-bracket counts.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><code>lo</code> = fewest unmatched '(' possible, <code>hi</code> = most possible. '(' → both +1. ')' → both −1. '*' → lo −1 (treat it as ')'), hi +1 (treat it as '('). If hi &lt; 0, too many ')' even in the best case, so fail. Clamp lo at 0 (a negative count isn't a valid choice). At the end it's valid iff lo == 0, i.e. some choice closes everything.</p>
+<div class="anim" id="anim-paren-range" data-anim="paren-range"></div>
 <pre><code class="py sol">
 class Solution:
     def checkValidString(self, s: str) -> bool:
@@ -243,5 +252,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/dp.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

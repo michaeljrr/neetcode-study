@@ -23,10 +23,13 @@
 <tr><td>rotate 90° counter-clockwise</td><td>(n−1−c, r)</td><td>transpose, then reverse each column (or reverse rows first, then transpose)</td></tr>
 <tr><td>rotate 180°</td><td>(n−1−r, n−1−c)</td><td>reverse rows and reverse each row</td></tr>
 </table></div>
+<div class="anim" id="anim-rotate" data-anim="rotate"></div>
+<div class="anim" id="anim-spiral" data-anim="spiral"></div>
 <p>Spiral and layer-by-layer traversals: keep four boundaries <code>top, bottom, left, right</code> and shrink them after each side.</p>
 
 <h3 class="toc-item">Using the input as storage</h3>
 <p>"O(1) extra space" on a matrix usually means storing flags <b>inside</b> it: the first row/column as markers (Set Matrix Zeroes), or sign flips on values. Be careful that the markers don't overwrite information you still need.</p>
+<div class="anim" id="anim-set-zeroes" data-anim="set-zeroes"></div>
 
 <h3 class="toc-item">Digit arithmetic</h3>
 <pre><code class="py">
@@ -36,12 +39,15 @@ while n:
 # building a number:  x = x * 10 + digit
 # carry:  carry, digit = divmod(a + b + carry, 10)
 </code></pre>
+<div class="anim" id="anim-digits" data-anim="digits"></div>
 
 <h3 class="toc-item">Fast exponentiation</h3>
 <p>xⁿ = (x²)<sup>n/2</sup> when n is even, and x · xⁿ⁻¹ when n is odd. That halves n each step: O(log n) multiplications instead of n. Iteratively: go through the bits of n, squaring the base each step and multiplying it into the result when the bit is 1.</p>
+<div class="anim" id="anim-fast-power" data-anim="fast-power"></div>
 
 <h3 class="toc-item">Cycle detection beyond linked lists</h3>
 <p>Any process x → f(x) with finitely many states eventually repeats. Detect it with a seen-set, or with Floyd's fast/slow pointers in O(1) space (Happy Number).</p>
+<div class="anim" id="anim-happy" data-anim="happy"></div>
 
 <h2>Problems</h2>
 
@@ -49,6 +55,7 @@ while n:
 <p><b>Task.</b> Rotate an n×n matrix 90° clockwise, in place.</p>
 <details class="hint"><summary>Hint</summary><p>Rotation = transpose + reverse each row. Both are easy to do in place.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-rotate">Rotate an image: transpose, then mirror each row</a> (animation above)</p>
 <p>The clockwise rotation sends (r, c) → (c, n−1−r). Transposing gives (c, r), and reversing each row maps column r to n−1−r, so together they give (c, n−1−r). ✓</p>
 <pre><code class="py sol">
 class Solution:
@@ -70,6 +77,7 @@ class Solution:
 <p><b>Task.</b> Return all the elements of an m×n matrix in spiral order.</p>
 <details class="hint"><summary>Hint</summary><p>Four boundaries. Walk the top row, right column, bottom row, then left column, shrinking the boundary after each.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-spiral">Spiral: walk a side, then move that wall in</a> (animation above)</p>
 <p>After walking the top row, <code>top += 1</code>; after the right column, <code>right −= 1</code>; and so on. <b>Re-check</b> the boundaries before the bottom row and the left column: with one row or one column left, they would otherwise be walked twice.</p>
 <pre><code class="py sol">
 class Solution:
@@ -104,6 +112,7 @@ class Solution:
 <details class="hint"><summary>Hint 1</summary><p>Easy with two marker arrays (rows to zero, columns to zero): O(m + n) space.</p></details>
 <details class="hint"><summary>Hint 2</summary><p>Use the first row and first column of the matrix itself as those marker arrays. Remember separately whether the first row/column themselves need zeroing.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-set-zeroes">Set Matrix Zeroes: use the edges as notes</a> (animation above)</p>
 <p>Zeroing as you go would create new zeros that spread wrongly, so first <b>record</b>, then <b>apply</b>. To record in O(1): for a zero at (r, c), set <code>matrix[r][0] = 0</code> and <code>matrix[0][c] = 0</code>. Cell [0][0] can't mark both row 0 and column 0, so keep a separate flag for row 0.</p>
 <pre><code class="py sol">
 class Solution:
@@ -135,6 +144,7 @@ class Solution:
 <p><b>Task.</b> Repeatedly replace n with the sum of the squares of its digits. Is n "happy" (does it reach 1)?</p>
 <details class="hint"><summary>Hint</summary><p>Either the sequence reaches 1 or it loops forever. Detect the loop.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-happy">Happy Number: a chain that ends at 1 or loops</a> (animation above)</p>
 <p>The numbers quickly drop below a few hundred, so the sequence must eventually repeat. Floyd's fast/slow pointers detect the cycle in O(1) space; a seen-set is the simpler O(log n)-space version.</p>
 <pre><code class="py sol">
 class Solution:
@@ -160,6 +170,7 @@ class Solution:
 <p><b>Task.</b> A number stored as an array of digits (most significant first). Add one.</p>
 <details class="hint"><summary>Hint</summary><p>From the right: a 9 becomes 0 and the carry continues; anything else just increments, and you're done.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<div class="anim" id="anim-plus-one" data-anim="plus-one"></div>
 <pre><code class="py sol">
 class Solution:
     def plusOne(self, digits: list[int]) -> list[int]:
@@ -179,6 +190,7 @@ class Solution:
 <p><b>Task.</b> Compute xⁿ for an integer n (possibly negative or huge) in O(log n).</p>
 <details class="hint"><summary>Hint</summary><p>x¹⁰ = (x⁵)², and x⁵ = x · (x²)². Halve the exponent each step. For n &lt; 0, compute (1/x)<sup>−n</sup>.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-fast-power">Fast power: square instead of multiplying n times</a> (animation above)</p>
 <p><b>Binary exponentiation</b>: write n in binary. Each step, if the lowest bit is 1, multiply the result by the current base; then square the base and shift n right.</p>
 <pre><code class="py sol">
 class Solution:
@@ -204,6 +216,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Digit i of num1 times digit j of num2 contributes to positions i + j and i + j + 1 of the product (product length ≤ m + n).</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Grade-school multiplication with a result array of length m + n. Index from the right: the product of <code>num1[i]</code> and <code>num2[j]</code> adds into <code>res[i + j + 1]</code> (ones place) with carry into <code>res[i + j]</code>. Strip leading zeros at the end.</p>
+<div class="anim" id="anim-multiply" data-anim="multiply"></div>
 <pre><code class="py sol">
 class Solution:
     def multiply(self, num1: str, num2: str) -> str:
@@ -229,6 +242,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Choose the point diagonally opposite the query. It fixes the whole square: the other two corners are determined.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>For query (qx, qy), loop over every distinct stored point (x, y) that could be the <b>diagonal</b> corner: <code>|x − qx| == |y − qy| ≠ 0</code>. The other corners are (qx, y) and (x, qy). Multiply the counts, since duplicates give separate squares.</p>
+<div class="anim" id="anim-detect-squares" data-anim="detect-squares"></div>
 <pre><code class="py sol">
 from collections import Counter
 
@@ -268,5 +282,8 @@ class DetectSquares:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/misc.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

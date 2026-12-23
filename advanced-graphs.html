@@ -28,6 +28,7 @@
 
 <h2>Dijkstra</h2>
 <p><b>Idea</b>: always settle the closest unsettled node next. Its distance can't improve later, because any other route would have to pass through a node that is already at least as far, and the remaining weights are ≥ 0. A min-heap of <code>(distance, node)</code> gives the closest one in O(log V).</p>
+<div class="anim" id="anim-dijkstra" data-anim="dijkstra"></div>
 <pre><code class="py">
 import heapq
 def dijkstra(adj, src):
@@ -52,6 +53,7 @@ def dijkstra(adj, src):
 
 <h2>Bellman-Ford</h2>
 <p>Relax <b>every edge</b>, V − 1 times. After round i, every shortest path that uses ≤ i edges is correct. Slower than Dijkstra, but it handles negative weights, and stopping after k+1 rounds gives "cheapest with at most k+1 edges". One important detail: relax from a <b>copy</b> of the previous round's distances, so one round can't chain several edges together.</p>
+<div class="anim" id="anim-bellman-ford" data-anim="bellman-ford"></div>
 
 <h2>Minimum spanning tree</h2>
 <p>A spanning tree connects all V nodes with V − 1 edges; the MST has the smallest total weight. Two greedy algorithms, both correct by the <b>cut property</b> (the cheapest edge crossing any split of the nodes into two groups is safe to take):</p>
@@ -59,9 +61,12 @@ def dijkstra(adj, src):
 <li><b>Prim</b>: grow one tree from a start node, always adding the cheapest edge that reaches a new node (min-heap). Good for dense graphs and implicit complete graphs (all pairs of points).</li>
 <li><b>Kruskal</b>: sort all edges by weight and add each one that doesn't form a cycle (union-find). Good for sparse edge lists.</li>
 </ul>
+<div class="anim" id="anim-prim" data-anim="prim"></div>
+<div class="anim" id="anim-kruskal" data-anim="kruskal"></div>
 
 <h2>Eulerian paths (Hierholzer)</h2>
 <p>An Eulerian path uses every edge exactly once. Hierholzer's algorithm: DFS, consuming edges as you use them; when a node has no unused outgoing edges left, add it to the route; reverse at the end. A dead end gets appended first and ends up last, which is how the algorithm "splices in" detours it left for later.</p>
+<div class="anim" id="anim-hierholzer" data-anim="hierholzer"></div>
 
 <h2>Problems</h2>
 
@@ -70,6 +75,7 @@ def dijkstra(adj, src):
 <details class="hint"><summary>Hint 1</summary><p>"Use every edge exactly once" means an Eulerian path.</p></details>
 <details class="hint"><summary>Hint 2</summary><p>Sort each airport's destinations, DFS taking the smallest unused one, and add an airport to the route only when it has no tickets left (post-order). Reverse at the end.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-hierholzer">Hierholzer: dead ends belong at the end</a> (animation above)</p>
 <p><b>Why greedy DFS alone fails</b>: always taking the smallest destination can lead into a dead end before every ticket is used (e.g. JFK→KUL with no way out, when JFK→NRT→JFK should have come first).</p>
 <p><b>Hierholzer</b>: keep each airport's destinations in reverse sorted order so <code>pop()</code> returns the smallest. DFS: while the airport has unused tickets, pop one and recurse; when stuck, append the airport to the route. Dead ends are appended first, so after reversing they come last, exactly where they must go.</p>
 <pre><code class="py sol">
@@ -97,6 +103,7 @@ class Solution:
 <p><b>Task.</b> Points on a plane; connecting two costs their Manhattan distance. Return the minimum cost to connect them all.</p>
 <details class="hint"><summary>Hint</summary><p>This is a minimum spanning tree of the complete graph. With n ≤ 1000 there are ~500k edges, so Prim's algorithm fits.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-prim">Prim: grow one tree by its cheapest exit</a> (animation above)</p>
 <p><b>Prim, O(n²) array version</b>, ideal for a dense complete graph: keep <code>dist[i]</code> = the cheapest edge from the tree to point i. Repeatedly add the closest point not yet in the tree, then update the other points' <code>dist</code> using the new point. No heap needed, and no edge list to build.</p>
 <pre><code class="py sol">
 class Solution:
@@ -128,6 +135,7 @@ class Solution:
 <p><b>Task.</b> Directed weighted edges (u, v, time). A signal starts at node k. How long until every node has received it? −1 if some node never does.</p>
 <details class="hint"><summary>Hint</summary><p>Each node receives the signal at its shortest-path distance from k. The answer is the maximum of those distances.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-dijkstra">Dijkstra: always settle the nearest node next</a> (animation above)</p>
 <p>Plain Dijkstra from k. If fewer than n nodes are reached, return −1; otherwise return the largest distance.</p>
 <pre><code class="py sol">
 import heapq
@@ -161,6 +169,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>A path's cost is the <b>maximum</b> elevation on it. Minimise that maximum: Dijkstra with max instead of +.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Extending a path to a cell makes its cost <code>max(current, grid[cell])</code>, which never decreases, so Dijkstra's argument still holds. Pop the cell with the smallest cost so far; the first time the target is popped, that's the answer.</p>
+<div class="anim" id="anim-swim" data-anim="swim"></div>
 <pre><code class="py sol">
 import heapq
 
@@ -195,6 +204,7 @@ class Solution:
 <li>Edges: for adjacent words w1, w2, find the first index where they differ; <code>w1[j] → w2[j]</code>. Only the first difference tells you anything. If there is no difference and w1 is longer than w2, the input is invalid.</li>
 <li>Topological sort (Kahn's). If not all letters come out, there's a cycle, so return "".</li>
 </ol>
+<div class="anim" id="anim-alien" data-anim="alien"></div>
 <pre><code class="py sol">
 from collections import deque
 
@@ -234,6 +244,7 @@ class Solution:
 <details class="hint"><summary>Hint 1</summary><p>Plain Dijkstra fails: the cheapest route to a city might use too many stops, while a pricier one with fewer stops is the one that reaches dst in time.</p></details>
 <details class="hint"><summary>Hint 2</summary><p>Bellman-Ford limited to k + 1 rounds. Relax from a copy of the previous round so each round adds at most one flight.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-bellman-ford">Bellman-Ford: round k allows k flights</a> (animation above)</p>
 <p>After round i of Bellman-Ford, <code>prices[v]</code> = the cheapest cost to reach v using at most i flights, <b>provided</b> each round reads only the previous round's values (<code>tmp = prices[:]</code>, read from prices, write to tmp). Without the copy, one round could chain several flights and break the stop limit.</p>
 <pre><code class="py sol">
 class Solution:
@@ -267,5 +278,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/graphs.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

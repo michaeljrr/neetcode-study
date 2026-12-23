@@ -24,6 +24,7 @@
 <tr><td><code>a &lt;&lt; k</code></td><td>shift left: × 2ᵏ</td><td>build masks, multiply</td></tr>
 <tr><td><code>a &gt;&gt; k</code></td><td>shift right: ÷ 2ᵏ (floor)</td><td>walk through the bits</td></tr>
 </table></div>
+<div class="anim" id="anim-bit-ops" data-anim="bit-ops"></div>
 
 <h2>Identities worth memorising</h2>
 <div class="kv">
@@ -35,9 +36,11 @@
 <b><code>a + b = (a ^ b) + ((a &amp; b) &lt;&lt; 1)</code></b><span>sum = sum without carry + carry</span>
 <b><code>bits(i) = bits(i &gt;&gt; 1) + (i &amp; 1)</code></b><span>DP for popcounts</span>
 </div>
+<div class="anim" id="anim-kernighan" data-anim="kernighan"></div>
 
 <h3 class="toc-item">Python and fixed-width integers</h3>
 <p>Python ints are arbitrary-precision with an infinite run of sign bits: <code>-1</code> is ...1111 forever, so loops like "while n: n &gt;&gt;= 1" never end for negative numbers. When a problem talks about 32-bit integers, <b>mask with <code>0xFFFFFFFF</code></b> to keep 32 bits, and convert back to signed at the end: if the result ≥ 2³¹, subtract 2³².</p>
+<div class="anim" id="anim-bit-mask32" data-anim="bit-mask32"></div>
 
 <h2>Problems</h2>
 
@@ -46,6 +49,7 @@
 <details class="hint"><summary>Hint</summary><p>XOR everything together. What happens to the pairs?</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>XOR is commutative and associative, x ^ x = 0 and x ^ 0 = x. So XOR-ing the whole array cancels every pair, leaving only the single element.</p>
+<div class="anim" id="anim-xor-single" data-anim="xor-single"></div>
 <pre><code class="py sol">
 class Solution:
     def singleNumber(self, nums: list[int]) -> int:
@@ -64,6 +68,7 @@ class Solution:
 <p><b>Task.</b> Count the 1 bits (the Hamming weight) of an unsigned integer.</p>
 <details class="hint"><summary>Hint</summary><p><code>n &amp; (n − 1)</code> removes one set bit. Count how many times you can do that.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-kernighan">n &amp; (n − 1) removes the lowest 1</a> (animation above)</p>
 <p>Brian Kernighan's trick: the loop runs once per set bit, not once per bit position.</p>
 <pre><code class="py sol">
 class Solution:
@@ -85,6 +90,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>i has the same bits as i &gt;&gt; 1, plus its lowest bit.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>DP: shifting right drops the last bit, so <code>bits[i] = bits[i &gt;&gt; 1] + (i &amp; 1)</code>, and i &gt;&gt; 1 &lt; i is already computed. (Also valid: <code>bits[i] = bits[i &amp; (i − 1)] + 1</code>.)</p>
+<div class="anim" id="anim-counting-bits" data-anim="counting-bits"></div>
 <pre><code class="py sol">
 class Solution:
     def countBits(self, n: int) -> list[int]:
@@ -102,6 +108,7 @@ class Solution:
 <p><b>Task.</b> Reverse the bits of a 32-bit unsigned integer.</p>
 <details class="hint"><summary>Hint</summary><p>32 times: shift the result left, OR in n's lowest bit, shift n right.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<div class="anim" id="anim-reverse-bits" data-anim="reverse-bits"></div>
 <pre><code class="py sol">
 class Solution:
     def reverseBits(self, n: int) -> int:
@@ -122,6 +129,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>XOR all the indices 0..n with all the values: everything present cancels.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>XOR together every index 0..n and every value. Each present number appears twice (once as an index, once as a value) and cancels; the missing one appears only as an index.</p>
+<div class="anim" id="anim-missing-xor" data-anim="missing-xor"></div>
 <pre><code class="py sol">
 class Solution:
     def missingNumber(self, nums: list[int]) -> int:
@@ -142,6 +150,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>In Python, simulate 32 bits with a mask, and convert the result back to a signed number.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Binary addition per bit: the sum bit is <code>a ^ b</code>; a carry happens where both are 1, and moves one position left. Add the carry into the partial sum the same way until no carry remains. With fixed 32 bits this ends within 32 rounds. Python's infinite sign bits would make negative inputs loop forever, so mask every step to 32 bits and convert at the end.</p>
+<div class="anim" id="anim-bit-add" data-anim="bit-add"></div>
 <pre><code class="py sol">
 class Solution:
     def getSum(self, a: int, b: int) -> int:
@@ -162,6 +171,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>Pop the last digit and push it onto the result. Before each push, check whether <code>res * 10 + digit</code> would go past the limit.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Work with the absolute value and restore the sign at the end. Before <code>res = res·10 + d</code>, check <code>res &gt; (LIMIT − d) // 10</code>, which tests for overflow without ever computing the overflowing value. (In Python you could just compare at the end, but interviewers want the check that would also work in Java/C++.)</p>
+<div class="anim" id="anim-digits" data-anim="digits"></div>
 <pre><code class="py sol">
 class Solution:
     def reverse(self, x: int) -> int:
@@ -195,5 +205,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/misc.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

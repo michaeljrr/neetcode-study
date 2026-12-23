@@ -33,6 +33,8 @@ for r in range(len(s)):
         l += 1
     best = max(best, r - l + 1)     # 3. [l, r] is the longest valid window ending at r
 </code></pre>
+<div class="anim" id="anim-window-longest" data-anim="window-longest"></div>
+<div class="anim" id="anim-window-shortest" data-anim="window-shortest"></div>
 <ul>
 <li><b>Longest valid window</b>: shrink while invalid, record after the while (as above).</li>
 <li><b>Shortest valid window</b>: expand until valid, then shrink <i>while still valid</i>, recording inside the while:
@@ -54,6 +56,7 @@ for r in range(len(s)):
     if r &gt;= k - 1:
         check_window()              # window is s[r-k+1 .. r]
 </code></pre>
+<div class="anim" id="anim-window-fixed" data-anim="window-fixed"></div>
 
 <h3 class="toc-item">What to keep as the window summary</h3>
 <div class="table-wrap"><table>
@@ -65,6 +68,7 @@ for r in range(len(s)):
 <tr><td>max / min in window</td><td>monotonic deque (sum/counts can't do this)</td></tr>
 <tr><td>most frequent count</td><td>counts + running max frequency</td></tr>
 </table></div>
+<div class="anim" id="anim-window-max-deque" data-anim="window-max-deque"></div>
 
 <h2>When to use it</h2>
 <ul>
@@ -80,6 +84,7 @@ for r in range(len(s)):
 <details class="hint"><summary>Hint</summary><p>If you sell on day r, the best buy day is the cheapest day before r.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>For each sell day, the best profit is <code>price − (min price so far)</code>. Keep a running minimum. As a window: <code>l</code> is the buy day, and whenever a new price is lower than <code>prices[l]</code>, jump l there, because any later sale is better from the lower price.</p>
+<div class="anim" id="anim-stock" data-anim="stock"></div>
 <pre><code class="py sol">
 class Solution:
     def maxProfit(self, prices: list[int]) -> int:
@@ -99,6 +104,7 @@ class Solution:
 <p><b>Task.</b> Length of the longest substring with no repeated characters.</p>
 <details class="hint"><summary>Hint</summary><p>Grow the window to the right. When the new character is already inside the window, shrink from the left until it isn't.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-window-longest">Longest valid window: grow right, shrink left</a> (animation above)</p>
 <p>Variable window with a set of the characters inside it. Valid = no duplicates. When adding <code>s[r]</code> would create a duplicate, remove from the left until the earlier copy is gone.</p>
 <p><b>Monotonic?</b> Yes: a window with a duplicate stays invalid when it grows.</p>
 <table class="trace"><tr><th>r</th><th>char</th><th>window after</th><th>best</th></tr>
@@ -129,6 +135,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>Valid iff <code>window_length − max_count ≤ k</code>.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>A window can be made uniform by keeping its most frequent letter and replacing everything else. That costs <code>len − maxCount</code> replacements, so the window is valid iff <code>len − maxCount ≤ k</code>.</p>
+<div class="anim" id="anim-char-replace" data-anim="char-replace"></div>
 <p><b>The subtle trick:</b> when we shrink, <code>max_count</code> may now be too high (the removed letter might have been the most frequent). We <b>don't lower it</b>, and the answer is still right. The answer only improves when we find a window with a larger real maxCount. A stale, too-high maxCount only lets the window <i>keep</i> its current size (it slides instead of growing); it can never make the window bigger than a real valid window. So <code>best</code> is never overstated.</p>
 <pre><code class="py sol">
 class Solution:
@@ -155,6 +162,7 @@ class Solution:
 <details class="hint"><summary>Hint</summary><p>A permutation has the same length and the same letter counts. Slide a window of length <code>len(s1)</code> over s2 and compare counts.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Fixed window</b> of size m = len(s1). Comparing two 26-arrays per step is O(26·n), which is already fine. To make each step O(1), keep a <code>matches</code> counter: how many of the 26 letters currently have equal counts in both. When one count changes, only that letter's match status can change. The answer is yes when <code>matches == 26</code>.</p>
+<div class="anim" id="anim-permutation-window" data-anim="permutation-window"></div>
 <pre><code class="py sol">
 class Solution:
     def checkInclusion(self, s1: str, s2: str) -> bool:
@@ -182,6 +190,7 @@ class Solution:
 <details class="hint"><summary>Hint 1</summary><p>This is a "shortest valid" window: expand until valid, then shrink while still valid.</p></details>
 <details class="hint"><summary>Hint 2</summary><p>Track <code>formed</code> = how many distinct required characters currently meet their required count. Valid iff <code>formed == len(need)</code>.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-window-shortest">Shortest valid window: expand until valid, then squeeze</a> (animation above)</p>
 <p><b>Summary</b>: <code>need</code> = counts of t, <code>window</code> = counts in [l, r], and <code>formed</code> = number of characters c with <code>window[c] ≥ need[c]</code>. Checking "valid" is then O(1) instead of comparing whole maps.</p>
 <ol>
 <li>Move r and add <code>s[r]</code>. If its count just reached <code>need</code>, <code>formed += 1</code>.</li>
@@ -224,6 +233,7 @@ class Solution:
 <details class="hint"><summary>Hint 1</summary><p>A max can't be "un-added" from a running value. What can you throw away for good?</p></details>
 <details class="hint"><summary>Hint 2</summary><p>If a newer element is ≥ an older one, the older one can never be a window max again. Keep a deque of indices with decreasing values.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-window-max-deque">Window maximum with a decreasing deque</a> (animation above)</p>
 <p><b>Why a heap isn't ideal</b>: it works (lazily pop indices that have left the window), O(n log n). The <b>monotonic deque</b> gives O(n).</p>
 <p><b>Key insight</b>: when x arrives, any element in the window that is <b>smaller than x and older</b> will leave the window before x does, and while both are in the window x is bigger. So that element can never be a maximum again; delete it. The surviving elements form a <b>decreasing</b> sequence, and the front is the current maximum.</p>
 <ol>
@@ -272,5 +282,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/arrays.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>

@@ -27,6 +27,7 @@
 <h2>The three shapes</h2>
 <h3 class="toc-item">1. Converging (opposite ends)</h3>
 <p><code>l = 0, r = n − 1</code>, move towards each other until they meet. Used for sorted pair sums, palindromes, container/area problems and reversing in place. You need a rule that safely decides which side to move.</p>
+<div class="anim" id="anim-converge" data-anim="converge"></div>
 <pre><code class="py">
 l, r = 0, len(a) - 1
 while l &lt; r:
@@ -38,6 +39,7 @@ while l &lt; r:
 
 <h3 class="toc-item">2. Same direction (fast / slow, read / write)</h3>
 <p>Both start at the left. One reads every element, the other marks where the next "kept" element goes. Used for in-place filtering: remove duplicates, move zeroes, remove an element.</p>
+<div class="anim" id="anim-read-write" data-anim="read-write"></div>
 <pre><code class="py">
 write = 0
 for read in range(len(a)):
@@ -50,6 +52,7 @@ for read in range(len(a)):
 
 <h3 class="toc-item">3. Fix one, two-pointer the rest</h3>
 <p>For triples (3Sum) or k-sum: sort, loop over the first element, and solve the remaining pair problem with converging pointers. O(n²) for 3Sum instead of O(n³).</p>
+<div class="anim" id="anim-three-sum" data-anim="three-sum"></div>
 
 <h2>When to use it</h2>
 <ul>
@@ -68,6 +71,7 @@ for read in range(len(a)):
 <details class="hint"><summary>Hint</summary><p>Building a cleaned copy works (O(n) space). Can you compare in place by skipping characters you don't care about?</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p>Converging pointers. Move <code>l</code> right past non-alphanumerics and <code>r</code> left past them, then compare lower-cased characters. If they differ, it's not a palindrome. Keep <code>l &lt; r</code> inside the skipping loops so the pointers never cross.</p>
+<div class="anim" id="anim-palindrome" data-anim="palindrome"></div>
 <pre><code class="py sol">
 class Solution:
     def isPalindrome(self, s: str) -> bool:
@@ -93,6 +97,7 @@ class Solution:
 <p><b>Task.</b> The array is sorted ascending. Return the <b>1-indexed</b> positions of the two numbers that sum to target, using O(1) extra space.</p>
 <details class="hint"><summary>Hint</summary><p>Start at both ends. If the sum is too big, which pointer can never help?</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-converge">Two pointers closing in on a target</a> (animation above)</p>
 <p>This is the converging argument from the top of the page. Sum too big → the right value is too big for every remaining partner → <code>r -= 1</code>. Too small → <code>l += 1</code>. Since a solution exists, the pointers never skip it: the eliminated element provably can't be in it.</p>
 <pre><code class="py sol">
 class Solution:
@@ -118,6 +123,7 @@ class Solution:
 <details class="hint"><summary>Hint 1</summary><p>Sort first. Fix the first number <code>a = nums[i]</code>; then you need a pair summing to <code>−a</code> in the rest of the array.</p></details>
 <details class="hint"><summary>Hint 2</summary><p>For duplicates: skip <code>i</code> if <code>nums[i] == nums[i−1]</code>, and after finding a triplet move <code>l</code> past equal values.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
+<p class="small an-link">▶ Step by step: <a href="#anim-three-sum">3Sum: fix one, close in with two</a> (animation above)</p>
 <p><b>Reduce to Two Sum II.</b> After sorting, for each index i run converging pointers on <code>nums[i+1:]</code> looking for sum <code>−nums[i]</code>. That is n iterations × O(n) = O(n²), better than O(n³) brute force. A hash-set version is also O(n²) but makes de-duplication messy.</p>
 <p><b>De-duplication</b> is the part people get wrong:</p>
 <ul>
@@ -161,6 +167,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>Which line limits the height? Can moving the <i>taller</i> one ever help?</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Why move the shorter line?</b> Say <code>h[l] &lt; h[r]</code>. Every container that keeps <code>l</code> and uses some r' &lt; r is <b>narrower</b>, and its height is still at most <code>h[l]</code> (the min can't exceed h[l]). So none of them can beat the current one, and <code>l</code> is finished. Discard it: <code>l += 1</code>. Moving the taller side instead can never increase the min, so it can only lose.</p>
+<div class="anim" id="anim-container" data-anim="container"></div>
 <pre><code class="py sol">
 class Solution:
     def maxArea(self, height: list[int]) -> int:
@@ -185,6 +192,7 @@ class Solution:
 <details class="hint"><summary>Hint 2</summary><p>Precomputing left-max and right-max arrays gives O(n) space. With two pointers, if <code>leftMax &lt; rightMax</code>, the water at <code>l</code> is fully determined by leftMax.</p></details>
 <details class="sol"><summary>Walkthrough &amp; solution</summary>
 <p><b>Per-bar formula.</b> Water on bar i fills to the lower of the two "walls" around it, the tallest bar on each side: <code>water[i] = min(maxLeft[i], maxRight[i]) − h[i]</code>.</p>
+<div class="anim" id="anim-rain-water" data-anim="rain-water"></div>
 <p><b>Approach 1, prefix/suffix max</b> (O(n) space): build <code>maxLeft</code> going left to right, <code>maxRight</code> going right to left, then sum the formula. This is the "all except i" idea from Product Except Self.</p>
 <p><b>Approach 2, two pointers</b> (O(1) space): keep <code>leftMax</code> (max of h[0..l]) and <code>rightMax</code> (max of h[r..n−1]). If <code>leftMax &lt; rightMax</code>, then for bar l the true right wall is at least rightMax, which is already bigger than leftMax, so the min is leftMax. The water at l is <code>leftMax − h[l]</code>, without knowing the exact right maximum. Add it and move l. The other side is symmetric.</p>
 <pre><code class="py sol">
@@ -231,5 +239,8 @@ class Solution:
 </article></div></main>
 <script src="assets/js/data/problems.js"></script>
 <script src="assets/js/core.js"></script>
+<script src="assets/js/anim.js"></script>
+<script src="assets/js/anims/arrays.js"></script>
+<script>NCA.mount()</script>
 </body>
 </html>
